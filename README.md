@@ -1,4 +1,4 @@
-# RUNCAP // 2026
+# RUNCAP
 
 **100% Client-Side Running Recap Studio** for generating animated Instagram **Reels / Stories (`9:16`, 1080×1920)** and **Feed Posts (`4:5`, 1080×1350)** from your GPS activity files—no login, no Strava OAuth limits, no cloud uploads.
 
