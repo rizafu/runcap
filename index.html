@@ -482,9 +482,11 @@
     </main>
   </div>
 
-  <!-- APPLICATION SCRIPT (100% CLIENT-SIDE ES MODULE) -->
-  <script type="module">
-    import { unzipSync, gunzipSync } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
+  <!-- APPLICATION SCRIPT (100% CLIENT-SIDE — WORKS OVER HTTPS & LOCAL FILE://) -->
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
+  <script>
+    (function () {
+      const getFflate = () => window.fflate || null;
 
     // =========================================================================
     // CONSTANTS & DESIGN TOKENS
@@ -1238,8 +1240,10 @@
       let data = bytes;
       let cleanName = filename;
       if (/\.gz$/i.test(cleanName)) {
+        const ff = getFflate();
+        if (!ff) throw new Error('fflate library not loaded (check internet connection for .gz files)');
         try {
-          data = gunzipSync(bytes);
+          data = ff.gunzipSync(bytes);
           cleanName = cleanName.replace(/\.gz$/i, '');
         } catch {
           return null;
@@ -1269,9 +1273,11 @@
         for (const file of files) {
           const buf = new Uint8Array(await file.arrayBuffer());
           if (/\.zip$/i.test(file.name)) {
+            const ff = getFflate();
+            if (!ff) throw new Error('fflate library not loaded (check internet connection for .zip files)');
             showImportStatus(`Unzipping ${file.name}...`, true);
             await new Promise((r) => setTimeout(r, 20));
-            const unzipped = unzipSync(buf);
+            const unzipped = ff.unzipSync(buf);
             const entries = Object.keys(unzipped);
 
             // Check for Strava activities.csv
@@ -2773,6 +2779,7 @@
     }
 
     init();
+    })();
   </script>
 </body>
 </html>
