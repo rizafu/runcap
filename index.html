@@ -122,10 +122,10 @@
     }
   </style>
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col select-none">
+<body class="min-h-screen lg:h-screen w-full lg:overflow-hidden flex flex-col select-none">
 
   <!-- TOP HEADER BAR -->
-  <header class="h-14 shrink-0 bg-zinc-950 border-b border-zinc-800/90 px-4 flex items-center justify-between gap-3 z-20">
+  <header class="sticky top-0 lg:static h-14 shrink-0 bg-zinc-950/95 backdrop-blur-md border-b border-zinc-800/90 px-4 flex items-center justify-between gap-3 z-20">
     <!-- Brand -->
     <div class="flex items-center gap-3 min-w-0">
       <div class="w-9 h-9 rounded-lg bg-volt text-zinc-950 font-display font-extrabold text-sm flex items-center justify-center tracking-tight shrink-0 shadow-[0_0_20px_rgba(210,255,40,0.2)]">
@@ -163,10 +163,10 @@
   </header>
 
   <!-- MAIN WORKSPACE -->
-  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+  <div class="flex-1 flex flex-col-reverse lg:flex-row lg:min-h-0 lg:overflow-hidden">
 
     <!-- LEFT SIDEBAR -->
-    <aside class="w-full lg:w-[376px] xl:w-[396px] shrink-0 bg-zinc-950 border-b lg:border-b-0 lg:border-r border-zinc-800/90 flex flex-col max-h-[46vh] lg:max-h-none">
+    <aside class="w-full lg:w-[376px] xl:w-[396px] shrink-0 bg-zinc-950 border-t lg:border-t-0 lg:border-r border-zinc-800/90 flex flex-col lg:min-h-0 lg:h-full lg:overflow-hidden">
       <!-- 3-Tab Switcher -->
       <div class="p-3 border-b border-zinc-800/80 shrink-0">
         <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-900 border border-zinc-800" role="tablist" aria-label="Studio controls">
@@ -183,7 +183,7 @@
       </div>
 
       <!-- Tab Panels Container -->
-      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+      <div class="lg:flex-1 lg:min-h-0 lg:overflow-y-auto overscroll-contain p-3.5 space-y-4">
 
         <!-- ==================== TAB 1: DATA ==================== -->
         <section id="panel-data" class="space-y-4">
@@ -452,9 +452,9 @@
     </aside>
 
     <!-- CENTER CANVAS STAGE -->
-    <main class="flex-1 relative flex flex-col items-center justify-between p-4 lg:p-6 overflow-hidden stage-dots min-h-0">
+    <main class="flex-1 relative flex flex-col items-center justify-between p-4 lg:p-6 stage-dots lg:min-h-0 lg:overflow-y-auto">
       <!-- Canvas Container -->
-      <div id="stageWrapper" class="flex-1 w-full flex items-center justify-center min-h-0 py-1">
+      <div id="stageWrapper" class="w-full lg:flex-1 flex items-center justify-center lg:min-h-0 py-2">
         <div id="canvasFrame" class="relative rounded-2xl overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] ring-1 ring-zinc-800/90 transition-all duration-200">
           <canvas id="previewCanvas" width="1080" height="1920" class="block w-full h-full"></canvas>
         </div>
@@ -2295,8 +2295,11 @@
         previewCanvas.height = H;
       }
       const rect = stageWrapper.getBoundingClientRect();
-      const availW = Math.max(180, rect.width - 16);
-      const availH = Math.max(240, rect.height - 8);
+      const isDesktop = window.innerWidth >= 1024;
+      const availW = Math.max(200, (rect.width || window.innerWidth - 32) - 16);
+      const availH = isDesktop
+        ? Math.max(300, (rect.height || window.innerHeight - 160) - 12)
+        : Math.min(Math.max(360, window.innerHeight * 0.62), 640);
       const ratio = W / H;
 
       let drawH = availH;
@@ -2311,6 +2314,10 @@
 
       document.getElementById('stageResLabel').textContent = `${W}×${H} • 60fps`;
       document.getElementById('exportResLabel').textContent = `${W} × ${H}`;
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => fitCanvasStage()).observe(stageWrapper);
     }
 
     function showImportStatus(msg, spinning) {
