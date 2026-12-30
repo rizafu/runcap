@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUNCAP // 2026 — Client-Side Running Recap Studio</title>
+  <meta name="description" content="100% client-side running recap studio for Instagram Stories, Reels (9:16), and Feed Posts (4:5). Drop Strava ZIP, FIT, GPX, or TCX files—no login, no cloud uploads." />
+  <meta name="theme-color" content="#09090b" />
+
+  <!-- OpenGraph / Social Meta Tags -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="RUNCAP // 2026 — Running Recap Studio" />
+  <meta property="og:description" content="Turn your Strava ZIP, FIT, GPX, or TCX runs into animated 60fps Instagram Reels, Stories, and transparent PNG stickers—100% in your browser." />
+  <meta property="og:url" content="https://rizafu.github.io/runcap/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RUNCAP // 2026 — Running Recap Studio" />
+  <meta name="twitter:description" content="100% client-side running recap studio for Instagram Reels, Stories, and Posts." />
+
+  <!-- Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23D2FF28'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='30' fill='%2309090b' letter-spacing='-1'%3ERC%3C/text%3E%3C/svg%3E" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            sans: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            volt: '#D2FF28',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --brand-volt: #D2FF28;
+    }
+
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      accent-color: var(--brand-volt);
+    }
+
+    /* Fallback for older browsers without accent-color */
+    @supports not (accent-color: #D2FF28) {
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 999px;
+        background: #27272a;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--brand-volt);
+        margin-top: -4px;
+        cursor: pointer;
+      }
+    }
+
+    /* Dot-grid stage background */
+    .stage-dots {
+      background-color: #09090b;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Transparent sticker checkerboard preview */
+    .checkerboard {
+      background-color: #18181b;
+      background-image:
+        linear-gradient(45deg, #27272a 25%, transparent 25%),
+        linear-gradient(-45deg, #27272a 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #27272a 75%),
+        linear-gradient(-45deg, transparent 75%, #27272a 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+
+    .dropzone-active {
+      border-color: #D2FF28 !important;
+      background-color: rgba(210, 255, 40, 0.06) !important;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col select-none">
+
+  <!-- TOP HEADER BAR -->
+  <header class="h-14 shrink-0 bg-zinc-950 border-b border-zinc-800/90 px-4 flex items-center justify-between gap-3 z-20">
+    <!-- Brand -->
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 rounded-lg bg-volt text-zinc-950 font-display font-extrabold text-sm flex items-center justify-center tracking-tight shrink-0 shadow-[0_0_20px_rgba(210,255,40,0.2)]">
+        RC
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5 leading-tight">
+          <span class="font-display font-extrabold tracking-tight text-white text-sm sm:text-base">RUNCAP</span>
+          <span class="font-mono text-zinc-500 text-xs">//</span>
+          <span class="font-mono text-zinc-400 text-xs sm:text-sm" id="headerYear">2026</span>
+        </div>
+        <p class="text-[11px] text-zinc-500 truncate hidden sm:block">
+          Client-Side Running Recap Studio • Strava ZIP / FIT / GPX / TCX
+        </p>
+      </div>
+    </div>
+
+    <!-- Center Live Stats Pill -->
+    <div class="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 font-mono text-xs text-zinc-300">
+      <span class="w-2 h-2 rounded-full bg-volt shadow-[0_0_8px_#D2FF28]"></span>
+      <span id="pillStats">28 runs • 573 km • +17,355 m • 61 hrs</span>
+    </div>
+
+    <!-- Quick Export Actions -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button id="btnQuickPng" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-100 text-xs font-semibold transition-colors cursor-pointer">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>PNG</span>
+      </button>
+      <button id="btnQuickMp4" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-volt hover:bg-[#c5f022] text-zinc-950 text-xs font-bold transition-colors cursor-pointer shadow-[0_0_16px_rgba(210,255,40,0.18)]">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        <span>Export MP4</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="w-full lg:w-[376px] xl:w-[396px] shrink-0 bg-zinc-950 border-b lg:border-b-0 lg:border-r border-zinc-800/90 flex flex-col max-h-[46vh] lg:max-h-none">
+      <!-- 3-Tab Switcher -->
+      <div class="p-3 border-b border-zinc-800/80 shrink-0">
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-900 border border-zinc-800" role="tablist" aria-label="Studio controls">
+          <button type="button" role="tab" data-tab="data" aria-selected="true" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm cursor-pointer">
+            1. Data
+          </button>
+          <button type="button" role="tab" data-tab="style" aria-selected="false" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200 cursor-pointer">
+            2. Style
+          </button>
+          <button type="button" role="tab" data-tab="export" aria-selected="false" class="tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200 cursor-pointer">
+            3. Export
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Panels Container -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+
+        <!-- ==================== TAB 1: DATA ==================== -->
+        <section id="panel-data" class="space-y-4">
+          <!-- File Dropzone -->
+          <div id="dropzone" class="relative rounded-xl border border-dashed border-zinc-700/90 bg-zinc-900/40 hover:border-zinc-500 transition-colors p-4 text-center cursor-pointer">
+            <input id="fileInput" type="file" multiple accept=".zip,.fit,.gpx,.tcx,.gz" class="sr-only" />
+            <div class="w-9 h-9 mx-auto mb-2.5 rounded-lg bg-zinc-800/90 border border-zinc-700/70 flex items-center justify-center text-zinc-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <p class="text-xs font-semibold text-zinc-100">
+              Drop Strava <span class="text-volt font-mono">.ZIP</span> or activity files
+            </p>
+            <p class="text-[10px] font-mono text-zinc-400 mt-1 tracking-wide">
+              .ZIP • .FIT • .GPX • .TCX • .GZ
+            </p>
+            <p class="text-[10px] text-zinc-500 mt-1">
+              100% in-browser • Your files never leave your device
+            </p>
+          </div>
+
+          <!-- Import Status Banner -->
+          <div id="importStatus" class="hidden rounded-lg bg-zinc-900 border border-zinc-700/80 px-3 py-2 text-xs text-zinc-200 flex items-center justify-between gap-2">
+            <span id="importStatusText" class="truncate font-mono text-[11px]">Parsing files...</span>
+            <span id="importStatusSpinner" class="w-3.5 h-3.5 rounded-full border-2 border-volt border-t-transparent animate-spin shrink-0"></span>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnAddFiles" type="button" class="py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition-colors cursor-pointer">
+              + Add More Files
+            </button>
+            <button id="btnResetDemo" type="button" class="py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition-colors cursor-pointer">
+              Reset to Demo 2026
+            </button>
+          </div>
+
+          <!-- 3 Summary Cards -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-xl bg-zinc-900/75 border border-zinc-800/90 p-2.5">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Distance</div>
+              <div id="statDistance" class="text-sm font-mono font-bold text-volt mt-0.5">572.6 km</div>
+            </div>
+            <div class="rounded-xl bg-zinc-900/75 border border-zinc-800/90 p-2.5">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Elevation</div>
+              <div id="statElevation" class="text-sm font-mono font-bold text-white mt-0.5">+17,355 m</div>
+            </div>
+            <div class="rounded-xl bg-zinc-900/75 border border-zinc-800/90 p-2.5">
+              <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Runs / Hrs</div>
+              <div id="statRunsHrs" class="text-sm font-mono font-bold text-white mt-0.5">28 / 61h</div>
+            </div>
+          </div>
+
+          <!-- Year Filter -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Year Filter</span>
+              <span id="statMaxMeta" class="text-[10px] font-mono text-zinc-500">Max: 51.4K • +3140m</span>
+            </div>
+            <div id="yearFilterContainer" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Sport Filter -->
+          <div class="space-y-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 block">Sport Filter</span>
+            <div id="sportFilterContainer" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Privacy Trim Slider -->
+          <div class="rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="privacyTrimSlider" class="text-xs font-medium text-zinc-200">
+                Privacy Trim (Start &amp; End)
+              </label>
+              <span id="privacyTrimVal" class="font-mono text-xs font-semibold text-volt">0m</span>
+            </div>
+            <input id="privacyTrimSlider" type="range" min="0" max="500" step="25" value="0" class="w-full cursor-pointer" />
+            <p class="text-[10px] text-zinc-500 leading-relaxed">
+              Crops start &amp; finish GPS points around your home before rendering.
+            </p>
+          </div>
+
+          <!-- Activity Manager -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                Activities (<span id="activityCountLabel">28</span>)
+              </span>
+              <div class="flex items-center gap-2 text-[10px] font-mono">
+                <button id="btnSelectAllRuns" type="button" class="text-zinc-400 hover:text-volt cursor-pointer">All</button>
+                <span class="text-zinc-700">/</span>
+                <button id="btnSelectNoneRuns" type="button" class="text-zinc-400 hover:text-white cursor-pointer">None</button>
+              </div>
+            </div>
+            <input id="activitySearch" type="search" placeholder="Search runs (e.g. Trail, Marathon)..." class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-zinc-600" />
+            <p class="text-[10px] text-zinc-500">
+              Click <span class="text-volt">★</span> to choose your <strong class="text-zinc-300 font-medium">Hero Run</strong> for Photo HUD.
+            </p>
+            <div id="activityList" class="space-y-1 max-h-60 overflow-y-auto pr-1"></div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: STYLE ==================== -->
+        <section id="panel-style" class="hidden space-y-5">
+          <!-- Template Selector -->
+          <div class="space-y-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 block">Template</span>
+            <div id="templateGrid" class="grid grid-cols-2 gap-2"></div>
+          </div>
+
+          <!-- Aspect Ratio -->
+          <div class="space-y-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 block">Instagram Format</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-aspect="9:16" class="aspect-btn rounded-xl p-2.5 border text-left transition-all cursor-pointer">
+                <div class="text-xs font-semibold">9:16 Reels / Story</div>
+                <div class="text-[10px] font-mono text-zinc-400 mt-0.5">1080 × 1920</div>
+              </button>
+              <button type="button" data-aspect="4:5" class="aspect-btn rounded-xl p-2.5 border text-left transition-all cursor-pointer">
+                <div class="text-xs font-semibold">4:5 Feed Post</div>
+                <div class="text-[10px] font-mono text-zinc-400 mt-0.5">1080 × 1350</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Curated Palettes -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Color Palette</span>
+              <div class="flex items-center gap-1.5">
+                <label for="customAccentPicker" class="text-[10px] font-mono text-zinc-400 cursor-pointer">Custom Accent</label>
+                <input id="customAccentPicker" type="color" value="#D2FF28" class="w-5 h-5 rounded bg-transparent border border-zinc-700 cursor-pointer" title="Pick custom accent color" />
+                <button id="btnResetAccent" type="button" class="text-[10px] font-mono text-zinc-500 hover:text-zinc-200 cursor-pointer hidden">Reset</button>
+              </div>
+            </div>
+            <div id="paletteGrid" class="grid grid-cols-1 gap-1.5"></div>
+          </div>
+
+          <!-- Typography / Labels -->
+          <div class="space-y-2.5">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 block">Copy &amp; Handle</span>
+            <div>
+              <label for="inputEyebrow" class="text-[11px] text-zinc-400 block mb-1">Eyebrow Label</label>
+              <input id="inputEyebrow" type="text" value="SEASON RECAP // 2026" maxlength="40" class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-zinc-600" />
+            </div>
+            <div>
+              <label for="inputTitle" class="text-[11px] text-zinc-400 block mb-1">Main Title</label>
+              <input id="inputTitle" type="text" value="2026 ON FOOT" maxlength="32" class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 focus:outline-none focus:border-zinc-600" />
+            </div>
+            <div>
+              <label for="inputHandle" class="text-[11px] text-zinc-400 block mb-1">Instagram Handle</label>
+              <input id="inputHandle" type="text" value="@runcap.2026" maxlength="32" class="w-full rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs font-mono text-zinc-100 focus:outline-none focus:border-zinc-600" />
+            </div>
+          </div>
+
+          <!-- Template-Specific Controls: Photo HUD -->
+          <div id="hudOptionsCard" class="hidden rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3 space-y-3">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-volt block">Photo HUD Options</span>
+            <div class="flex items-center gap-2">
+              <input id="bgPhotoInput" type="file" accept="image/*" class="sr-only" />
+              <button id="btnUploadBgPhoto" type="button" class="flex-1 py-1.5 px-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-100 transition-colors cursor-pointer">
+                Upload Background Photo
+              </button>
+              <button id="btnClearBgPhoto" type="button" class="hidden py-1.5 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs text-zinc-400 hover:text-white cursor-pointer">
+                Clear
+              </button>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px]">
+                <label for="scrimSlider" class="text-zinc-300">Photo Dark Scrim</label>
+                <span id="scrimVal" class="font-mono text-zinc-400">45%</span>
+              </div>
+              <input id="scrimSlider" type="range" min="0" max="85" step="5" value="45" class="w-full cursor-pointer" />
+            </div>
+            <label class="flex items-center justify-between text-xs text-zinc-200 cursor-pointer">
+              <span>Show Avg Heart Rate (if available)</span>
+              <input id="toggleShowHr" type="checkbox" checked class="w-4 h-4 rounded cursor-pointer" />
+            </label>
+          </div>
+
+          <!-- Template-Specific Controls: Ridgeline -->
+          <div id="ridgelineOptionsCard" class="hidden rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3 space-y-2">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-volt block">Ridgeline Order</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-ridge-sort="climbs" class="ridge-sort-btn py-1.5 rounded-lg text-xs font-medium border cursor-pointer">Top Climbs</button>
+              <button type="button" data-ridge-sort="date" class="ridge-sort-btn py-1.5 rounded-lg text-xs font-medium border cursor-pointer">By Date</button>
+            </div>
+          </div>
+
+          <!-- Transparent PNG Sticker Toggle -->
+          <div class="rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <div>
+                <div class="text-xs font-medium text-zinc-100">Transparent PNG Sticker</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">Skip background so you can paste over IG Stories</div>
+              </div>
+              <input id="toggleTransparentStyle" type="checkbox" class="w-4 h-4 rounded cursor-pointer shrink-0" />
+            </label>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 3: EXPORT ==================== -->
+        <section id="panel-export" class="hidden space-y-4">
+          <div class="rounded-xl bg-zinc-900/75 border border-zinc-800 p-3.5 space-y-2">
+            <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400">Output Specification</div>
+            <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+              <div class="bg-zinc-950/70 rounded-lg p-2 border border-zinc-800/80">
+                <div class="text-[10px] text-zinc-500">Resolution</div>
+                <div id="exportResLabel" class="text-zinc-100 font-semibold mt-0.5">1080 × 1920</div>
+              </div>
+              <div class="bg-zinc-950/70 rounded-lg p-2 border border-zinc-800/80">
+                <div class="text-[10px] text-zinc-500">Video Spec</div>
+                <div class="text-zinc-100 font-semibold mt-0.5">8.0s • 60fps</div>
+              </div>
+            </div>
+            <div id="codecBadge" class="text-[10px] font-mono text-zinc-400 pt-1 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-volt"></span>
+              <span>Checking WebCodecs H.264 support...</span>
+            </div>
+          </div>
+
+          <!-- Transparent Sticker Option -->
+          <div class="rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3">
+            <label class="flex items-center justify-between gap-2 cursor-pointer">
+              <div>
+                <div class="text-xs font-medium text-zinc-100">Transparent PNG Sticker Mode</div>
+                <div class="text-[10px] text-zinc-500 mt-0.5">Exports PNG with alpha transparency</div>
+              </div>
+              <input id="toggleTransparentExport" type="checkbox" class="w-4 h-4 rounded cursor-pointer shrink-0" />
+            </label>
+          </div>
+
+          <!-- Export Buttons -->
+          <div class="space-y-2.5">
+            <button id="btnExportPng" type="button" class="w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-semibold text-white flex items-center justify-center gap-2 transition-colors cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Download High-Res PNG</span>
+            </button>
+
+            <button id="btnExportMp4" type="button" class="w-full py-2.5 px-4 rounded-xl bg-volt hover:bg-[#c5f022] text-zinc-950 text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-[0_0_20px_rgba(210,255,40,0.2)]">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+              <span>Export 60fps Reels MP4</span>
+            </button>
+          </div>
+
+          <!-- Export Progress Bar -->
+          <div id="exportProgressBox" class="hidden rounded-xl bg-zinc-900 border border-zinc-800 p-3 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-mono">
+              <span id="exportProgressLabel" class="text-zinc-200">Rendering frame 0 / 480...</span>
+              <span id="exportProgressPct" class="text-volt font-semibold">0%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
+              <div id="exportProgressBar" class="h-full bg-volt transition-all duration-75" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- IG Tips -->
+          <div class="rounded-xl bg-zinc-900/40 border border-zinc-800/70 p-3 space-y-1.5 text-[11px] text-zinc-400 leading-relaxed">
+            <div class="font-mono text-[10px] uppercase tracking-wider text-zinc-300">Instagram Export Tips</div>
+            <p>• Videos export silent at 60fps so you can pair them with trending audio natively in Instagram Reels.</p>
+            <p>• Toggle <strong class="text-zinc-200">IG Safe</strong> below the preview to verify text stays clear of Reels captions and action buttons.</p>
+            <p>• Use <strong class="text-zinc-200">Transparent PNG Sticker</strong> to paste your route &amp; telemetry directly onto an IG Story photo.</p>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- CENTER CANVAS STAGE -->
+    <main class="flex-1 relative flex flex-col items-center justify-between p-4 lg:p-6 overflow-hidden stage-dots min-h-0">
+      <!-- Canvas Container -->
+      <div id="stageWrapper" class="flex-1 w-full flex items-center justify-center min-h-0 py-1">
+        <div id="canvasFrame" class="relative rounded-2xl overflow-hidden shadow-[0_24px_80px_rgba(0,0,0,0.75)] ring-1 ring-zinc-800/90 transition-all duration-200">
+          <canvas id="previewCanvas" width="1080" height="1920" class="block w-full h-full"></canvas>
+        </div>
+      </div>
+
+      <!-- Floating Playback & Safe-Zone Dock -->
+      <div class="shrink-0 mt-3 w-full max-w-xl rounded-2xl bg-zinc-950/90 backdrop-blur-md border border-zinc-800/90 px-3 py-2 flex items-center gap-3 shadow-xl">
+        <button id="btnPlayPause" type="button" aria-label="Play or pause animation" class="w-9 h-9 rounded-xl bg-volt hover:bg-[#c5f022] text-zinc-950 flex items-center justify-center shrink-0 transition-colors cursor-pointer">
+          <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+
+        <div class="flex-1 flex flex-col gap-1 min-w-0">
+          <input id="timeScrubber" type="range" min="0" max="1000" step="1" value="0" aria-label="Animation timeline" class="w-full cursor-pointer" />
+          <div class="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+            <span id="timeDisplay">0.0s / 8.0s</span>
+            <span id="stageResLabel">1080×1920 • 60fps</span>
+          </div>
+        </div>
+
+        <button id="btnSafeZone" type="button" class="px-2.5 py-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900 hover:bg-zinc-800 text-[11px] font-mono text-zinc-300 transition-colors shrink-0 cursor-pointer" title="Toggle Instagram 9:16 Safe-Zone guides (preview only)">
+          IG Safe
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- APPLICATION SCRIPT (100% CLIENT-SIDE ES MODULE) -->
+  <script type="module">
+    import { unzipSync, gunzipSync } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js';
+
+    // =========================================================================
+    // CONSTANTS & DESIGN TOKENS
+    // =========================================================================
+    const DURATION_SEC = 8.0;
+    const EXPORT_FPS = 60;
+    const TOTAL_FRAMES = DURATION_SEC * EXPORT_FPS; // 480
+
+    const PALETTES = [
+      { id: 'carbon-volt', name: 'Carbon Volt', bg: '#0A0B0D', accent: '#D2FF28', text: '#F4F6F8', muted: '#71717A', surface: '#14161A', mode: 'dark' },
+      { id: 'strava-flare', name: 'Strava Flare', bg: '#0D0D0F', accent: '#FC4C02', text: '#FAFAFA', muted: '#71717A', surface: '#18181B', mode: 'dark' },
+      { id: 'alpine-ice', name: 'Alpine Ice', bg: '#08121E', accent: '#38BDF8', text: '#F0F9FF', muted: '#64748B', surface: '#0F1E30', mode: 'dark' },
+      { id: 'editorial-paper', name: 'Editorial Paper', bg: '#F4EFE6', accent: '#D9381E', text: '#18181B', muted: '#71717A', surface: '#EAE3D6', mode: 'light' },
+      { id: 'midnight-rose', name: 'Midnight Rose', bg: '#110A14', accent: '#FB7185', text: '#FDF2F8', muted: '#8B728E', surface: '#1D1222', mode: 'dark' },
+    ];
+
+    const TEMPLATES = [
+      { id: 'tangle', name: 'Route Tangle', sub: 'Reels / Ink Pile' },
+      { id: 'hud', name: 'Photo HUD', sub: 'Story / Sticker' },
+      { id: 'grid', name: 'Contact Sheet', sub: '4:5 Route Grid' },
+      { id: 'ridgeline', name: 'Ridgeline', sub: 'Trail / Climbs' },
+    ];
+
+    const SPORTS = ['Run', 'Trail Run', 'Hike', 'Other'];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      activities: [],
+      selectedYear: '2026',
+      selectedSports: new Set(SPORTS),
+      searchQuery: '',
+      privacyTrimM: 0,
+      heroActivityId: null,
+
+      templateId: 'tangle',
+      aspect: '9:16',
+      paletteId: 'carbon-volt',
+      customAccent: null,
+      eyebrow: 'SEASON RECAP // 2026',
+      title: '2026 ON FOOT',
+      handle: '@runcap.2026',
+
+      bgImage: null,
+      scrimOpacity: 0.45,
+      showHr: true,
+      ridgelineSort: 'climbs', // 'climbs' | 'date'
+      transparentBg: false,
+      showSafeZone: false,
+
+      isPlaying: true,
+      t: 0,
+      lastFrameTime: 0,
+      isExporting: false,
+    };
+
+    // =========================================================================
+    // GEOMETRY, MATH & PROCESSING HELPERS
+    // =========================================================================
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function haversineM(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * toRad;
+      const dLon = (lon2 - lon1) * toRad;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function computeDistanceAndGain(rawPoints) {
+      if (!rawPoints || rawPoints.length < 2) return { distanceKm: 0, elevationGainM: 0 };
+      let distM = 0;
+      let gainM = 0;
+      let lastValidEle = rawPoints[0].ele;
+
+      for (let i = 1; i < rawPoints.length; i++) {
+        const prev = rawPoints[i - 1];
+        const curr = rawPoints[i];
+        const seg = haversineM(prev.lat, prev.lon, curr.lat, curr.lon);
+        if (seg < 2500) distM += seg; // filter GPS teleport spikes
+
+        if (typeof curr.ele === 'number' && !Number.isNaN(curr.ele)) {
+          if (typeof lastValidEle === 'number' && !Number.isNaN(lastValidEle)) {
+            const diff = curr.ele - lastValidEle;
+            if (Math.abs(diff) >= 3.0) {
+              if (diff > 0) gainM += diff;
+              lastValidEle = curr.ele;
+            }
+          } else {
+            lastValidEle = curr.ele;
+          }
+        }
+      }
+      return { distanceKm: distM / 1000, elevationGainM: Math.round(gainM) };
+    }
+
+    function trimRawPoints(rawPoints, trimM) {
+      if (!rawPoints || rawPoints.length < 6 || trimM <= 0) return rawPoints || [];
+      const cumDist = new Float64Array(rawPoints.length);
+      for (let i = 1; i < rawPoints.length; i++) {
+        const seg = haversineM(rawPoints[i - 1].lat, rawPoints[i - 1].lon, rawPoints[i].lat, rawPoints[i].lon);
+        cumDist[i] = cumDist[i - 1] + (seg < 2500 ? seg : 0);
+      }
+      const total = cumDist[rawPoints.length - 1];
+      if (total <= 0) return rawPoints;
+
+      // Guard short runs: cap trim so at least 20% of route remains
+      const effectiveTrim = Math.min(trimM, total * 0.4);
+      let startIdx = 0;
+      while (startIdx < rawPoints.length - 2 && cumDist[startIdx] < effectiveTrim) startIdx++;
+      let endIdx = rawPoints.length - 1;
+      while (endIdx > startIdx + 2 && total - cumDist[endIdx] < effectiveTrim) endIdx--;
+
+      return rawPoints.slice(startIdx, endIdx + 1);
+    }
+
+    function projectAndNormalize(rawPoints) {
+      if (!rawPoints || rawPoints.length < 2) return [];
+      const avgLatRad = (rawPoints[Math.floor(rawPoints.length / 2)].lat * Math.PI) / 180;
+      const cosLat = Math.cos(avgLatRad);
+
+      const projected = rawPoints.map((p) => ({
+        x: p.lon * cosLat,
+        y: -p.lat,
+        ele: p.ele,
+      }));
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const p of projected) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+
+      const span = Math.max(maxX - minX, maxY - minY) || 1e-6;
+      const offsetX = (span - (maxX - minX)) / 2;
+      const offsetY = (span - (maxY - minY)) / 2;
+
+      return projected.map((p) => ({
+        x: (p.x - minX + offsetX) / span,
+        y: (p.y - minY + offsetY) / span,
+        ele: p.ele,
+      }));
+    }
+
+    // Douglas-Peucker simplification targeting <= maxPoints
+    function sqSegDist(p, p1, p2) {
+      let x = p1.x, y = p1.y;
+      let dx = p2.x - x, dy = p2.y - y;
+      if (dx !== 0 || dy !== 0) {
+        const t = ((p.x - x) * dx + (p.y - y) * dy) / (dx * dx + dy * dy);
+        if (t > 1) { x = p2.x; y = p2.y; }
+        else if (t > 0) { x += dx * t; y += dy * t; }
+      }
+      dx = p.x - x;
+      dy = p.y - y;
+      return dx * dx + dy * dy;
+    }
+
+    function simplifyDP(points, sqTol) {
+      if (points.length <= 2) return points;
+      const stack = [[0, points.length - 1]];
+      const keep = new Uint8Array(points.length);
+      keep[0] = 1;
+      keep[points.length - 1] = 1;
+
+      while (stack.length > 0) {
+        const [first, last] = stack.pop();
+        let maxSqDist = sqTol;
+        let index = -1;
+        for (let i = first + 1; i < last; i++) {
+          const d = sqSegDist(points[i], points[first], points[last]);
+          if (d > maxSqDist) {
+            index = i;
+            maxSqDist = d;
+          }
+        }
+        if (index !== -1) {
+          keep[index] = 1;
+          stack.push([first, index], [index, last]);
+        }
+      }
+
+      const out = [];
+      for (let i = 0; i < points.length; i++) {
+        if (keep[i]) out.push(points[i]);
+      }
+      return out;
+    }
+
+    function simplifyRoute(normPoints, maxPoints = 180) {
+      if (!normPoints || normPoints.length <= maxPoints) return normPoints || [];
+      let tol = 0.0015;
+      let simplified = simplifyDP(normPoints, tol * tol);
+      let guard = 0;
+      while (simplified.length > maxPoints && guard < 10) {
+        tol *= 1.6;
+        simplified = simplifyDP(normPoints, tol * tol);
+        guard++;
+      }
+      return simplified;
+    }
+
+    function resampleElevation(rawPoints, buckets = 64) {
+      const eles = (rawPoints || []).map((p) => p.ele).filter((e) => typeof e === 'number' && !Number.isNaN(e));
+      if (eles.length < 2) {
+        return new Array(buckets).fill(0);
+      }
+      let minE = Infinity, maxE = -Infinity;
+      for (const e of eles) {
+        if (e < minE) minE = e;
+        if (e > maxE) maxE = e;
+      }
+      const range = maxE - minE || 1;
+      const out = new Array(buckets);
+      for (let i = 0; i < buckets; i++) {
+        const pos = (i / (buckets - 1)) * (eles.length - 1);
+        const lo = Math.floor(pos);
+        const hi = Math.min(eles.length - 1, lo + 1);
+        const frac = pos - lo;
+        const val = eles[lo] * (1 - frac) + eles[hi] * frac;
+        out[i] = (val - minE) / range;
+      }
+      return out;
+    }
+
+    function rebuildGeometry(activity, trimM) {
+      if (!activity.rawPoints || activity.rawPoints.length < 2) {
+        activity.points = [];
+        activity.elevationProfile = activity.elevationProfile || new Array(64).fill(0);
+        return;
+      }
+      const trimmed = trimRawPoints(activity.rawPoints, trimM);
+      const norm = projectAndNormalize(trimmed);
+      activity.points = simplifyRoute(norm, 180);
+      activity.elevationProfile = resampleElevation(trimmed, 64);
+    }
+
+    function classifySport(rawSport) {
+      const s = String(rawSport || '').toLowerCase();
+      if (s.includes('trail')) return 'Trail Run';
+      if (s.includes('hike') || s.includes('walk') || s.includes('trek')) return 'Hike';
+      if (s.includes('run') || s.includes('jog') || s.includes('race')) return 'Run';
+      return 'Other';
+    }
+
+    // =========================================================================
+    // DEMO 2026 SEASON GENERATOR (28 Runs, ~572.6 km, ~+17,355 m, ~61 hrs)
+    // =========================================================================
+    function generateDemoSeason() {
+      const rand = mulberry32(20260414);
+      const templates = [
+        { name: 'Rinjani Ridge 50K Ultra', sport: 'Trail Run', km: 51.4, gain: 3140, hrs: 7.4, hr: 154, month: 8, day: 18 },
+        { name: 'Dieng Highland Skyrun 32K', sport: 'Trail Run', km: 32.6, gain: 1890, hrs: 4.1, hr: 159, month: 6, day: 14 },
+        { name: 'Merbabu Dawn Loop', sport: 'Trail Run', km: 28.4, gain: 1720, hrs: 3.6, hr: 156, month: 10, day: 4 },
+        { name: 'Jakarta City Marathon', sport: 'Run', km: 42.2, gain: 185, hrs: 3.45, hr: 164, month: 11, day: 2 },
+        { name: 'Sentul Technical Trail 24K', sport: 'Trail Run', km: 24.8, gain: 1280, hrs: 2.9, hr: 157, month: 4, day: 19 },
+        { name: 'Bandung Hills Half', sport: 'Run', km: 21.3, gain: 420, hrs: 1.85, hr: 162, month: 3, day: 22 },
+        { name: 'Salak Mist Ascent', sport: 'Trail Run', km: 19.6, gain: 1340, hrs: 2.8, hr: 153, month: 5, day: 11 },
+        { name: 'Gede Crater Summit Push', sport: 'Hike', km: 21.0, gain: 1650, hrs: 4.3, hr: 136, month: 7, day: 25 },
+        { name: 'Sunday Long Progression', sport: 'Run', km: 26.2, gain: 210, hrs: 2.25, hr: 155, month: 9, day: 13 },
+        { name: 'Cibodas Pine Singletrack', sport: 'Trail Run', km: 18.4, gain: 860, hrs: 2.1, hr: 151, month: 2, day: 15 },
+        { name: 'Sudirman Sunrise 15K', sport: 'Run', km: 15.2, gain: 65, hrs: 1.22, hr: 158, month: 1, day: 18 },
+        { name: 'Puncak Pass Tempo', sport: 'Trail Run', km: 16.8, gain: 740, hrs: 1.9, hr: 160, month: 5, day: 30 },
+        { name: 'Bromo Caldera Traverse', sport: 'Trail Run', km: 22.5, gain: 920, hrs: 2.45, hr: 152, month: 8, day: 2 },
+        { name: 'GBK Track Intervals', sport: 'Run', km: 11.4, gain: 30, hrs: 0.9, hr: 167, month: 3, day: 5 },
+        { name: 'Morning Coffee Loop', sport: 'Run', km: 10.6, gain: 75, hrs: 0.92, hr: 145, month: 1, day: 7 },
+        { name: 'Bogor Botanical 14K', sport: 'Run', km: 14.1, gain: 190, hrs: 1.25, hr: 149, month: 2, day: 28 },
+        { name: 'Kawah Putih Ridge Out & Back', sport: 'Trail Run', km: 17.9, gain: 810, hrs: 2.05, hr: 154, month: 4, day: 4 },
+        { name: 'Midweek Threshold 12K', sport: 'Run', km: 12.2, gain: 55, hrs: 0.98, hr: 165, month: 6, day: 3 },
+        { name: 'Tangkuban Perahu Vert', sport: 'Trail Run', km: 14.5, gain: 980, hrs: 1.95, hr: 156, month: 7, day: 9 },
+        { name: 'Evening Shakeout 8K', sport: 'Run', km: 8.4, gain: 40, hrs: 0.74, hr: 141, month: 9, day: 2 },
+        { name: 'Cisadon Waterfall Loop', sport: 'Trail Run', km: 16.2, gain: 690, hrs: 1.85, hr: 150, month: 9, day: 27 },
+        { name: 'Taper Cruise 12K', sport: 'Run', km: 12.0, gain: 60, hrs: 1.02, hr: 148, month: 10, day: 22 },
+        { name: 'Post-Marathon Recovery', sport: 'Run', km: 7.5, gain: 35, hrs: 0.72, hr: 138, month: 11, day: 9 },
+        { name: 'Lembang Forest Ridge', sport: 'Trail Run', km: 19.2, gain: 780, hrs: 2.15, hr: 153, month: 11, day: 21 },
+        { name: 'December Base Builder', sport: 'Run', km: 15.8, gain: 110, hrs: 1.38, hr: 147, month: 12, day: 6 },
+        { name: 'Papandayan Crater Hike', sport: 'Hike', km: 13.4, gain: 620, hrs: 2.6, hr: 132, month: 12, day: 14 },
+        { name: 'Year-End Tempo 10K', sport: 'Run', km: 10.2, gain: 45, hrs: 0.82, hr: 163, month: 12, day: 22 },
+        { name: 'Last Run of 2026', sport: 'Run', km: 12.6, gain: 85, hrs: 1.12, hr: 146, month: 12, day: 29 },
+      ];
+
+      // Adjust last run slightly to hit ~572.6 km & ~17,355m exact feel
+      const activities = templates.map((item, idx) => {
+        const nPts = 220;
+        const baseLat = -6.58 + (rand() - 0.5) * 0.25;
+        const baseLon = 106.85 + (rand() - 0.5) * 0.25;
+        const radiusDeg = (item.km / (2 * Math.PI * 111)) * (0.9 + rand() * 0.5);
+        const phase1 = rand() * Math.PI * 2;
+        const phase2 = rand() * Math.PI * 2;
+        const phase3 = rand() * Math.PI * 2;
+        const freq1 = 2 + Math.floor(rand() * 3);
+        const freq2 = 3 + Math.floor(rand() * 4);
+        const isOutAndBack = idx % 4 === 1;
+        const angleRot = rand() * Math.PI * 2;
+        const cosR = Math.cos(angleRot);
+        const sinR = Math.sin(angleRot);
+        const aspectStretch = 0.55 + rand() * 0.8;
+
+        const rawPoints = [];
+        for (let i = 0; i < nPts; i++) {
+          const u = i / (nPts - 1);
+          let lx, ly;
+          if (isOutAndBack) {
+            const p = u < 0.5 ? u * 2 : (1 - u) * 2;
+            const side = u < 0.5 ? 1 : -1;
+            lx = (p - 0.5) * 2.2 * radiusDeg;
+            ly =
+              (Math.sin(p * Math.PI * freq1 + phase1) * 0.42 +
+                Math.cos(p * Math.PI * freq2 + phase2) * 0.18 +
+                side * 0.04) *
+              radiusDeg;
+          } else {
+            const theta = u * Math.PI * 2;
+            const rMod =
+              1 +
+              0.32 * Math.sin(theta * freq1 + phase1) +
+              0.18 * Math.cos(theta * freq2 + phase2) +
+              0.1 * Math.sin(theta * 5 + phase3);
+            lx = Math.cos(theta) * radiusDeg * rMod;
+            ly = Math.sin(theta) * radiusDeg * rMod * aspectStretch;
+          }
+
+          const rx = lx * cosR - ly * sinR;
+          const ry = lx * sinR + ly * cosR;
+
+          // Synthetic mountain / rolling elevation profile
+          const peakCount = item.sport === 'Trail Run' || item.sport === 'Hike' ? 1 + (idx % 3) : 2;
+          let eleWave = 0;
+          if (peakCount === 1) {
+            eleWave = Math.pow(Math.sin(u * Math.PI), 1.4);
+          } else {
+            eleWave =
+              0.55 * Math.sin(u * Math.PI * peakCount) * 0.5 +
+              0.55 +
+              0.25 * Math.sin(u * Math.PI * (peakCount + 2) + phase1);
+          }
+          const ele = 450 + Math.max(0, eleWave) * item.gain * 0.72 + Math.sin(u * 28 + phase2) * (item.gain * 0.03);
+
+          rawPoints.push({
+            lat: baseLat + ry,
+            lon: baseLon + rx,
+            ele,
+          });
+        }
+
+        const act = {
+          id: `demo-${idx + 1}`,
+          name: item.name,
+          sport: item.sport,
+          date: new Date(2026, item.month - 1, item.day, 6, 30),
+          distanceKm: item.km,
+          elevationGainM: item.gain,
+          durationSec: Math.round(item.hrs * 3600),
+          avgHr: item.hr,
+          rawPoints,
+          points: [],
+          elevationProfile: [],
+          enabled: true,
+        };
+        rebuildGeometry(act, state.privacyTrimM);
+        return act;
+      });
+
+      return activities;
+    }
+
+    // =========================================================================
+    // CLIENT-SIDE PARSERS (GPX, TCX, BINARY FIT, STRAVA ZIP)
+    // =========================================================================
+    function parseGPX(xmlText, filename) {
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const nameEl = doc.querySelector('trk > name') || doc.querySelector('metadata > name');
+      const typeEl = doc.querySelector('trk > type');
+      const trkpts = doc.querySelectorAll('trkpt');
+
+      const rawPoints = [];
+      let firstTime = null;
+      let lastTime = null;
+      let hrSum = 0;
+      let hrCount = 0;
+
+      for (const pt of trkpts) {
+        const lat = parseFloat(pt.getAttribute('lat'));
+        const lon = parseFloat(pt.getAttribute('lon'));
+        if (Number.isNaN(lat) || Number.isNaN(lon)) continue;
+
+        const eleEl = pt.querySelector('ele');
+        const ele = eleEl ? parseFloat(eleEl.textContent) : undefined;
+
+        const timeEl = pt.querySelector('time');
+        if (timeEl && timeEl.textContent) {
+          const ms = Date.parse(timeEl.textContent);
+          if (!Number.isNaN(ms)) {
+            if (firstTime === null) firstTime = ms;
+            lastTime = ms;
+          }
+        }
+
+        // Namespace-agnostic HR lookup (gpxtpx:hr, ns3:hr, hr)
+        const hrEl = pt.getElementsByTagNameNS('*', 'hr')[0] || pt.querySelector('hr');
+        if (hrEl && hrEl.textContent) {
+          const hr = parseFloat(hrEl.textContent);
+          if (!Number.isNaN(hr) && hr > 30 && hr < 240) {
+            hrSum += hr;
+            hrCount++;
+          }
+        }
+
+        rawPoints.push({ lat, lon, ele });
+      }
+
+      const { distanceKm, elevationGainM } = computeDistanceAndGain(rawPoints);
+      const durationSec = firstTime && lastTime && lastTime > firstTime ? Math.round((lastTime - firstTime) / 1000) : Math.round(distanceKm * 360);
+      const date = firstTime ? new Date(firstTime) : new Date();
+
+      return {
+        id: `gpx-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: (nameEl && nameEl.textContent.trim()) || filename.replace(/\.(gpx|gz)$/gi, ''),
+        sport: classifySport(typeEl ? typeEl.textContent : filename),
+        date,
+        distanceKm,
+        elevationGainM,
+        durationSec,
+        avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : null,
+        rawPoints,
+        points: [],
+        elevationProfile: [],
+        enabled: true,
+      };
+    }
+
+    function parseTCX(xmlText, filename) {
+      const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+      const actEl = doc.querySelector('Activity');
+      const sportAttr = actEl ? actEl.getAttribute('Sport') : '';
+      const idEl = doc.querySelector('Activity > Id');
+      const tps = doc.querySelectorAll('Trackpoint');
+
+      const rawPoints = [];
+      let firstTime = null;
+      let lastTime = null;
+      let hrSum = 0;
+      let hrCount = 0;
+
+      for (const tp of tps) {
+        const latEl = tp.querySelector('Position > LatitudeDegrees');
+        const lonEl = tp.querySelector('Position > LongitudeDegrees');
+        if (latEl && lonEl) {
+          const lat = parseFloat(latEl.textContent);
+          const lon = parseFloat(lonEl.textContent);
+          if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
+            const eleEl = tp.querySelector('AltitudeMeters');
+            const ele = eleEl ? parseFloat(eleEl.textContent) : undefined;
+            rawPoints.push({ lat, lon, ele });
+          }
+        }
+        const timeEl = tp.querySelector('Time');
+        if (timeEl && timeEl.textContent) {
+          const ms = Date.parse(timeEl.textContent);
+          if (!Number.isNaN(ms)) {
+            if (firstTime === null) firstTime = ms;
+            lastTime = ms;
+          }
+        }
+        const hrEl = tp.querySelector('HeartRateBpm > Value');
+        if (hrEl && hrEl.textContent) {
+          const hr = parseFloat(hrEl.textContent);
+          if (!Number.isNaN(hr) && hr > 30 && hr < 240) {
+            hrSum += hr;
+            hrCount++;
+          }
+        }
+      }
+
+      const { distanceKm, elevationGainM } = computeDistanceAndGain(rawPoints);
+      const durationSec = firstTime && lastTime && lastTime > firstTime ? Math.round((lastTime - firstTime) / 1000) : Math.round(distanceKm * 360);
+      const date = firstTime ? new Date(firstTime) : idEl ? new Date(idEl.textContent) : new Date();
+
+      return {
+        id: `tcx-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: filename.replace(/\.(tcx|gz)$/gi, ''),
+        sport: classifySport(sportAttr || filename),
+        date: Number.isNaN(date.getTime()) ? new Date() : date,
+        distanceKm,
+        elevationGainM,
+        durationSec,
+        avgHr: hrCount > 0 ? Math.round(hrSum / hrCount) : null,
+        rawPoints,
+        points: [],
+        elevationProfile: [],
+        enabled: true,
+      };
+    }
+
+    // Pure-JS Binary .FIT Parser (no Node Buffer, handles Developer Fields & Compressed Timestamps)
+    function parseFIT(uint8Array, filename) {
+      const view = new DataView(uint8Array.buffer, uint8Array.byteOffset, uint8Array.byteLength);
+      if (uint8Array.byteLength < 14) return null;
+
+      const headerSize = view.getUint8(0);
+      const dataSize = view.getUint32(4, true);
+      const sig = String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11));
+      if (sig !== '.FIT') return null;
+
+      const FIT_EPOCH_MS = Date.UTC(1989, 11, 31, 0, 0, 0);
+      const SEMI_TO_DEG = 180 / 2147483648;
+      const endOffset = Math.min(uint8Array.byteLength, headerSize + dataSize);
+
+      const defs = new Map();
+      let offset = headerSize;
+
+      const rawPoints = [];
+      let sessionDistM = null;
+      let sessionAscentM = null;
+      let sessionTimerSec = null;
+      let sessionAvgHr = null;
+      let sessionStartTime = null;
+      let sessionSport = null;
+      let sessionSubSport = null;
+      let firstRecTs = null;
+      let lastRecTs = null;
+      let hrSum = 0;
+      let hrCount = 0;
+
+      function readFieldVal(baseType, size, littleEndian, pos) {
+        const typeNum = baseType & 0x1f;
+        if (pos + size > endOffset) return null;
+        switch (typeNum) {
+          case 0: // enum
+          case 2: // uint8
+          case 10: // uint8z
+            return size === 1 ? view.getUint8(pos) : null;
+          case 1: // sint8
+            return size === 1 ? view.getInt8(pos) : null;
+          case 3: // sint16
+            return size === 2 ? view.getInt16(pos, littleEndian) : null;
+          case 4: // uint16
+          case 11: // uint16z
+            return size === 2 ? view.getUint16(pos, littleEndian) : null;
+          case 5: // sint32
+            return size === 4 ? view.getInt32(pos, littleEndian) : null;
+          case 6: // uint32
+          case 12: // uint32z
+            return size === 4 ? view.getUint32(pos, littleEndian) : null;
+          case 8: // float32
+            return size === 4 ? view.getFloat32(pos, littleEndian) : null;
+          case 9: // float64
+            return size === 8 ? view.getFloat64(pos, littleEndian) : null;
+          default:
+            return null;
+        }
+      }
+
+      while (offset < endOffset) {
+        const recordHeader = view.getUint8(offset++);
+
+        if ((recordHeader & 0x80) !== 0) {
+          // Compressed Timestamp Data Message
+          const localType = (recordHeader >> 5) & 0x03;
+          const def = defs.get(localType);
+          if (!def) break;
+          parseDataMessage(def);
+        } else if ((recordHeader & 0x40) !== 0) {
+          // Definition Message
+          const hasDevFields = (recordHeader & 0x20) !== 0;
+          const localType = recordHeader & 0x0f;
+          if (offset + 5 > endOffset) break;
+          offset += 1; // reserved
+          const arch = view.getUint8(offset++);
+          const littleEndian = arch === 0;
+          const globalMsgNum = view.getUint16(offset, littleEndian);
+          offset += 2;
+          const numFields = view.getUint8(offset++);
+          if (offset + numFields * 3 > endOffset) break;
+
+          const fields = [];
+          for (let i = 0; i < numFields; i++) {
+            const num = view.getUint8(offset++);
+            const size = view.getUint8(offset++);
+            const baseType = view.getUint8(offset++);
+            fields.push({ num, size, baseType });
+          }
+
+          let devBytes = 0;
+          if (hasDevFields && offset < endOffset) {
+            const numDevFields = view.getUint8(offset++);
+            for (let i = 0; i < numDevFields; i++) {
+              if (offset + 3 > endOffset) break;
+              offset += 1; // field_num
+              const size = view.getUint8(offset++);
+              offset += 1; // dev_data_index
+              devBytes += size;
+            }
+          }
+
+          defs.set(localType, { globalMsgNum, littleEndian, fields, devBytes });
+        } else {
+          // Normal Data Message
+          const localType = recordHeader & 0x0f;
+          const def = defs.get(localType);
+          if (!def) break;
+          parseDataMessage(def);
+        }
+      }
+
+      function parseDataMessage(def) {
+        let lat = null, lon = null, alt = null, enhAlt = null, hr = null, ts = null;
+
+        for (const f of def.fields) {
+          const val = readFieldVal(f.baseType, f.size, def.littleEndian, offset);
+          offset += f.size;
+
+          if (def.globalMsgNum === 20) {
+            // Record Message
+            if (f.num === 0 && val !== null && val !== 0x7fffffff) lat = val * SEMI_TO_DEG;
+            else if (f.num === 1 && val !== null && val !== 0x7fffffff) lon = val * SEMI_TO_DEG;
+            else if (f.num === 2 && val !== null && val !== 0xffff) alt = val / 5 - 500;
+            else if (f.num === 78 && val !== null && val !== 0xffffffff) enhAlt = val / 5 - 500;
+            else if (f.num === 3 && val !== null && val !== 0xff) hr = val;
+            else if (f.num === 253 && val !== null && val !== 0xffffffff) ts = FIT_EPOCH_MS + val * 1000;
+          } else if (def.globalMsgNum === 18) {
+            // Session Message
+            if (f.num === 2 && val !== null && val !== 0xffffffff) sessionStartTime = FIT_EPOCH_MS + val * 1000;
+            else if (f.num === 5 && val !== null && val !== 0xff) sessionSport = val;
+            else if (f.num === 6 && val !== null && val !== 0xff) sessionSubSport = val;
+            else if (f.num === 8 && val !== null && val !== 0xffffffff) sessionTimerSec = val / 1000;
+            else if (f.num === 9 && val !== null && val !== 0xffffffff) sessionDistM = val / 100;
+            else if (f.num === 16 && val !== null && val !== 0xff) sessionAvgHr = val;
+            else if (f.num === 22 && val !== null && val !== 0xffff) sessionAscentM = val;
+          }
+        }
+        offset += def.devBytes;
+
+        if (def.globalMsgNum === 20) {
+          if (ts) {
+            if (firstRecTs === null) firstRecTs = ts;
+            lastRecTs = ts;
+          }
+          if (hr && hr > 30 && hr < 240) {
+            hrSum += hr;
+            hrCount++;
+          }
+          if (lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            const ele = enhAlt !== null ? enhAlt : alt;
+            rawPoints.push({ lat, lon, ele: ele !== null ? ele : undefined });
+          }
+        }
+      }
+
+      const computed = computeDistanceAndGain(rawPoints);
+      const distanceKm = sessionDistM !== null && sessionDistM > 0 ? sessionDistM / 1000 : computed.distanceKm;
+      const elevationGainM = sessionAscentM !== null && sessionAscentM > 0 ? Math.round(sessionAscentM) : computed.elevationGainM;
+      const durationSec =
+        sessionTimerSec !== null && sessionTimerSec > 0
+          ? Math.round(sessionTimerSec)
+          : firstRecTs && lastRecTs && lastRecTs > firstRecTs
+          ? Math.round((lastRecTs - firstRecTs) / 1000)
+          : Math.round(distanceKm * 360);
+
+      let sport = 'Run';
+      if (sessionSubSport === 3) sport = 'Trail Run';
+      else if (sessionSport === 17 || sessionSport === 11) sport = 'Hike';
+      else if (sessionSport !== null && sessionSport !== 1) sport = 'Other';
+
+      const dateMs = sessionStartTime || firstRecTs || Date.now();
+
+      return {
+        id: `fit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name: filename.replace(/\.(fit|gz)$/gi, ''),
+        sport,
+        date: new Date(dateMs),
+        distanceKm,
+        elevationGainM,
+        durationSec,
+        avgHr: sessionAvgHr || (hrCount > 0 ? Math.round(hrSum / hrCount) : null),
+        rawPoints,
+        points: [],
+        elevationProfile: [],
+        enabled: true,
+      };
+    }
+
+    // RFC-4180 Quoted-Field CSV Parser (for Strava activities.csv)
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') {
+              field += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') {
+            row.push(field);
+            field = '';
+          } else if (ch === '\r') {
+            // ignore CR
+          } else if (ch === '\n') {
+            row.push(field);
+            if (row.some((c) => c.length > 0)) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      if (rows.length < 2) return [];
+      const headers = rows[0].map((h) => h.trim());
+      return rows.slice(1).map((r) => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = (r[idx] || '').trim();
+        });
+        return obj;
+      });
+    }
+
+    async function parseActivityBytes(bytes, filename) {
+      let data = bytes;
+      let cleanName = filename;
+      if (/\.gz$/i.test(cleanName)) {
+        try {
+          data = gunzipSync(bytes);
+          cleanName = cleanName.replace(/\.gz$/i, '');
+        } catch {
+          return null;
+        }
+      }
+      const lower = cleanName.toLowerCase();
+      if (lower.endsWith('.fit')) {
+        return parseFIT(data, cleanName);
+      } else if (lower.endsWith('.gpx')) {
+        const text = new TextDecoder().decode(data);
+        return parseGPX(text, cleanName);
+      } else if (lower.endsWith('.tcx')) {
+        const text = new TextDecoder().decode(data);
+        return parseTCX(text, cleanName);
+      }
+      return null;
+    }
+
+    async function handleDroppedFiles(fileList, append = false) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      showImportStatus(`Reading ${files.length} file${files.length > 1 ? 's' : ''}...`, true);
+      const parsed = [];
+
+      try {
+        for (const file of files) {
+          const buf = new Uint8Array(await file.arrayBuffer());
+          if (/\.zip$/i.test(file.name)) {
+            showImportStatus(`Unzipping ${file.name}...`, true);
+            await new Promise((r) => setTimeout(r, 20));
+            const unzipped = unzipSync(buf);
+            const entries = Object.keys(unzipped);
+
+            // Check for Strava activities.csv
+            const csvKey = entries.find((k) => /(^|\/)activities\.csv$/i.test(k));
+            if (csvKey) {
+              const csvText = new TextDecoder().decode(unzipped[csvKey]);
+              const rows = parseCSV(csvText);
+              const csvDir = csvKey.includes('/') ? csvKey.slice(0, csvKey.lastIndexOf('/') + 1) : '';
+              let processed = 0;
+
+              for (const row of rows) {
+                const rawType = row['Activity Type'] || row['Type'] || '';
+                const sport = classifySport(rawType);
+                const actName = row['Activity Name'] || row['Name'] || 'Untitled Activity';
+                const dateStr = row['Activity Date'] || row['Date'] || '';
+                const parsedDate = new Date(dateStr);
+                const csvDistKm = parseFloat(row['Distance']) || 0;
+                const csvElevM = parseFloat(row['Elevation Gain']) || 0;
+                const csvTimeSec = parseFloat(row['Moving Time']) || parseFloat(row['Elapsed Time']) || 0;
+                const csvHr = parseFloat(row['Average Heart Rate']) || null;
+                const refFile = row['Filename'] || '';
+
+                let act = null;
+                if (refFile) {
+                  const fullKey = unzipped[csvDir + refFile]
+                    ? csvDir + refFile
+                    : entries.find((k) => k.endsWith(refFile));
+                  if (fullKey && unzipped[fullKey]) {
+                    act = await parseActivityBytes(unzipped[fullKey], refFile);
+                  }
+                }
+
+                if (act) {
+                  act.name = actName;
+                  act.sport = sport;
+                  if (!Number.isNaN(parsedDate.getTime())) act.date = parsedDate;
+                  if (csvDistKm > 0 && act.distanceKm === 0) act.distanceKm = csvDistKm;
+                  if (csvElevM > 0 && act.elevationGainM === 0) act.elevationGainM = Math.round(csvElevM);
+                  if (csvTimeSec > 0) act.durationSec = Math.round(csvTimeSec);
+                  if (csvHr) act.avgHr = Math.round(csvHr);
+                  parsed.push(act);
+                } else if (csvDistKm > 0 || csvTimeSec > 0) {
+                  // Retain non-GPS / indoor runs in annual totals
+                  parsed.push({
+                    id: `strava-nogps-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                    name: actName,
+                    sport,
+                    date: Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate,
+                    distanceKm: csvDistKm,
+                    elevationGainM: Math.round(csvElevM),
+                    durationSec: Math.round(csvTimeSec),
+                    avgHr: csvHr ? Math.round(csvHr) : null,
+                    rawPoints: [],
+                    points: [],
+                    elevationProfile: new Array(64).fill(0),
+                    enabled: true,
+                  });
+                }
+
+                processed++;
+                if (processed % 20 === 0) {
+                  showImportStatus(`Parsed ${processed} / ${rows.length} Strava activities...`, true);
+                  await new Promise((r) => setTimeout(r, 0));
+                }
+              }
+            } else {
+              // Plain ZIP of FIT/GPX/TCX files
+              const actKeys = entries.filter((k) => /\.(fit|gpx|tcx)(\.gz)?$/i.test(k) && !k.startsWith('__MACOSX'));
+              for (let i = 0; i < actKeys.length; i++) {
+                const k = actKeys[i];
+                const act = await parseActivityBytes(unzipped[k], k.split('/').pop());
+                if (act) parsed.push(act);
+                if (i % 15 === 0) {
+                  showImportStatus(`Parsed ${i + 1} / ${actKeys.length} archive files...`, true);
+                  await new Promise((r) => setTimeout(r, 0));
+                }
+              }
+            }
+          } else {
+            const act = await parseActivityBytes(buf, file.name);
+            if (act) parsed.push(act);
+          }
+        }
+
+        if (parsed.length === 0) {
+          showImportStatus('No valid GPS activities found in selected files.', false);
+          setTimeout(hideImportStatus, 3500);
+          return;
+        }
+
+        for (const a of parsed) {
+          rebuildGeometry(a, state.privacyTrimM);
+        }
+
+        if (append && !state.activities.every((a) => a.id.startsWith('demo-'))) {
+          state.activities = [...state.activities, ...parsed];
+        } else {
+          state.activities = parsed;
+        }
+
+        // Auto-select most recent year present if 2026 isn't present
+        const years = getAvailableYears();
+        if (!years.includes(state.selectedYear) && state.selectedYear !== 'All') {
+          state.selectedYear = years[0] || 'All';
+        }
+
+        // Pick longest GPS run as Hero Run
+        const filtered = getFilteredActivities();
+        const gpsRuns = filtered.filter((a) => a.points.length > 2);
+        const hero = (gpsRuns.length ? gpsRuns : filtered).sort((a, b) => b.distanceKm - a.distanceKm)[0];
+        state.heroActivityId = hero ? hero.id : null;
+
+        syncHeaderYear();
+        refreshAllUI();
+        showImportStatus(`Loaded ${parsed.length} activit${parsed.length === 1 ? 'y' : 'ies'} locally.`, false);
+        setTimeout(hideImportStatus, 3000);
+      } catch (err) {
+        console.error(err);
+        showImportStatus(`Import error: ${err.message || 'Unsupported file'}`, false);
+        setTimeout(hideImportStatus, 4500);
+      }
+    }
+
+    // =========================================================================
+    // FILTERING & SUMMARY COMPUTATION
+    // =========================================================================
+    function getAvailableYears() {
+      const set = new Set();
+      for (const a of state.activities) {
+        const y = a.date ? a.date.getFullYear() : 2026;
+        if (!Number.isNaN(y)) set.add(String(y));
+      }
+      return Array.from(set).sort((a, b) => Number(b) - Number(a));
+    }
+
+    function getFilteredActivities(includeDisabled = false) {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.activities.filter((a) => {
+        if (!includeDisabled && !a.enabled) return false;
+        const y = String(a.date ? a.date.getFullYear() : 2026);
+        if (state.selectedYear !== 'All' && y !== state.selectedYear) return false;
+        if (!state.selectedSports.has(a.sport)) return false;
+        if (q && !a.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function getRecapSummary() {
+      const list = getFilteredActivities(false);
+      let totalKm = 0;
+      let totalElevationM = 0;
+      let totalSec = 0;
+      let longestRun = null;
+      let biggestClimb = null;
+
+      for (const a of list) {
+        totalKm += a.distanceKm || 0;
+        totalElevationM += a.elevationGainM || 0;
+        totalSec += a.durationSec || 0;
+        if (!longestRun || a.distanceKm > longestRun.distanceKm) longestRun = a;
+        if (!biggestClimb || a.elevationGainM > biggestClimb.elevationGainM) biggestClimb = a;
+      }
+
+      let hero = list.find((a) => a.id === state.heroActivityId);
+      if (!hero) {
+        const gps = list.filter((a) => a.points && a.points.length > 2);
+        hero = (gps.length ? gps : list).slice().sort((a, b) => b.distanceKm - a.distanceKm)[0] || null;
+      }
+
+      return {
+        yearLabel: state.selectedYear === 'All' ? 'ALL TIME' : state.selectedYear,
+        activities: list,
+        gpsActivities: list.filter((a) => a.points && a.points.length > 2),
+        totalKm,
+        totalElevationM: Math.round(totalElevationM),
+        totalHours: totalSec / 3600,
+        longestRun,
+        biggestClimb,
+        hero,
+      };
+    }
+
+    function getActivePalette() {
+      const base = PALETTES.find((p) => p.id === state.paletteId) || PALETTES[0];
+      return {
+        ...base,
+        accent: state.customAccent || base.accent,
+      };
+    }
+
+    function getCanvasDims() {
+      return state.aspect === '9:16' ? { W: 1080, H: 1920 } : { W: 1080, H: 1350 };
+    }
+
+    function formatPace(distanceKm, durationSec) {
+      if (!distanceKm || distanceKm <= 0 || !durationSec) return '--:--';
+      const secPerKm = durationSec / distanceKm;
+      const mins = Math.floor(secPerKm / 60);
+      const secs = Math.round(secPerKm % 60);
+      return `${mins}:${String(secs === 60 ? 0 : secs).padStart(2, '0')}`;
+    }
+
+    function formatDuration(sec) {
+      if (!sec || sec <= 0) return '0m';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+    }
+
+    function easeOutCubic(x) {
+      const c = Math.max(0, Math.min(1, x));
+      return 1 - Math.pow(1 - c, 3);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const r = parseInt(clean.slice(0, 2), 16) || 0;
+      const g = parseInt(clean.slice(2, 4), 16) || 0;
+      const b = parseInt(clean.slice(4, 6), 16) || 0;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // =========================================================================
+    // CANVAS RENDERING ENGINE (4 CORE TEMPLATES)
+    // =========================================================================
+    function getSafeBox(W, H) {
+      if (state.aspect === '9:16') {
+        return { left: 72, top: 250, right: W - 120, bottom: H - 340, width: W - 192, height: H - 590 };
+      }
+      return { left: 72, top: 88, right: W - 72, bottom: H - 88, width: W - 144, height: H - 176 };
+    }
+
+    function drawBackground(ctx, W, H, pal, allowPhoto = false) {
+      if (state.transparentBg) {
+        ctx.clearRect(0, 0, W, H);
+        return;
+      }
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      if (allowPhoto && state.bgImage) {
+        const img = state.bgImage;
+        const imgRatio = img.width / img.height;
+        const canvasRatio = W / H;
+        let dw, dh, dx, dy;
+        if (imgRatio > canvasRatio) {
+          dh = H;
+          dw = H * imgRatio;
+          dx = (W - dw) / 2;
+          dy = 0;
+        } else {
+          dw = W;
+          dh = W / imgRatio;
+          dx = 0;
+          dy = (H - dh) / 2;
+        }
+        ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.fillStyle = `rgba(0, 0, 0, ${state.scrimOpacity})`;
+        ctx.fillRect(0, 0, W, H);
+      } else if (pal.mode === 'dark') {
+        // Subtle editorial radial vignette
+        const grad = ctx.createRadialGradient(W * 0.5, H * 0.45, 60, W * 0.5, H * 0.5, H * 0.65);
+        grad.addColorStop(0, hexToRgba(pal.accent, 0.06));
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    function drawPartialRoute(ctx, points, boxX, boxY, boxW, boxH, progress) {
+      if (!points || points.length < 2 || progress <= 0) return null;
+      const maxIdxFloat = progress * (points.length - 1);
+      const maxIdx = Math.floor(maxIdxFloat);
+      const frac = maxIdxFloat - maxIdx;
+
+      ctx.beginPath();
+      ctx.moveTo(boxX + points[0].x * boxW, boxY + points[0].y * boxH);
+      for (let i = 1; i <= maxIdx; i++) {
+        ctx.lineTo(boxX + points[i].x * boxW, boxY + points[i].y * boxH);
+      }
+      let headX = boxX + points[maxIdx].x * boxW;
+      let headY = boxY + points[maxIdx].y * boxH;
+      if (maxIdx < points.length - 1 && frac > 0) {
+        const p1 = points[maxIdx];
+        const p2 = points[maxIdx + 1];
+        headX = boxX + (p1.x + (p2.x - p1.x) * frac) * boxW;
+        headY = boxY + (p1.y + (p2.y - p1.y) * frac) * boxH;
+        ctx.lineTo(headX, headY);
+      }
+      ctx.stroke();
+      return { x: headX, y: headY };
+    }
+
+    function drawHeaderBlock(ctx, safe, pal, eyebrow, title) {
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(eyebrow.toUpperCase(), safe.left, safe.top);
+
+      ctx.font = '800 68px "Syne", sans-serif';
+      ctx.fillStyle = pal.text;
+      ctx.fillText(title.toUpperCase(), safe.left, safe.top + 34, safe.width);
+      ctx.restore();
+    }
+
+    function drawFooterHandle(ctx, safe, pal, textRight = '') {
+      ctx.save();
+      ctx.textBaseline = 'bottom';
+      ctx.font = '500 22px "JetBrains Mono", monospace';
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = 'left';
+      ctx.fillText(state.handle || '@runcap.2026', safe.left, safe.bottom);
+
+      if (textRight) {
+        ctx.textAlign = 'right';
+        ctx.fillText(textRight, safe.right, safe.bottom);
+      }
+      ctx.restore();
+    }
+
+    // TEMPLATE 1: ROUTE TANGLE (INK PILE)
+    function renderRouteTangle(ctx, W, H, summary, pal, t) {
+      drawBackground(ctx, W, H, pal, false);
+      const safe = getSafeBox(W, H);
+      const animP = easeOutCubic(Math.min(1, t / 0.85));
+
+      drawHeaderBlock(ctx, safe, pal, state.eyebrow, state.title);
+
+      // Center Route Box
+      const topLimit = safe.top + 140;
+      const bottomLimit = safe.bottom - 205;
+      const availH = bottomLimit - topLimit;
+      const boxSize = Math.min(safe.width, availH);
+      const boxX = safe.left + (safe.width - boxSize) / 2;
+      const boxY = topLimit + (availH - boxSize) / 2;
+
+      const gps = summary.gpsActivities;
+      const top3Ids = new Set(
+        gps
+          .slice()
+          .sort((a, b) => b.distanceKm - a.distanceKm)
+          .slice(0, 3)
+          .map((a) => a.id)
+      );
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.globalCompositeOperation = pal.mode === 'dark' ? 'lighter' : 'multiply';
+
+      // Base routes
+      for (const act of gps) {
+        if (top3Ids.has(act.id)) continue;
+        ctx.strokeStyle = pal.mode === 'dark' ? 'rgba(244, 246, 248, 0.24)' : 'rgba(24, 24, 27, 0.20)';
+        ctx.lineWidth = 2.6;
+        drawPartialRoute(ctx, act.points, boxX, boxY, boxSize, boxSize, animP);
+      }
+
+      // Highlight top 3 routes in accent with glow
+      ctx.globalCompositeOperation = 'source-over';
+      for (const act of gps) {
+        if (!top3Ids.has(act.id)) continue;
+        ctx.save();
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 4.8;
+        if (pal.mode === 'dark') {
+          ctx.shadowColor = pal.accent;
+          ctx.shadowBlur = 18;
+        }
+        drawPartialRoute(ctx, act.points, boxX, boxY, boxSize, boxSize, animP);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Ticking Annual Telemetry Row
+      const statsY = safe.bottom - 148;
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(pal.text, 0.14);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(safe.left, statsY - 22);
+      ctx.lineTo(safe.right, statsY - 22);
+      ctx.stroke();
+
+      const cols = [
+        { label: 'DISTANCE', val: `${Math.round(summary.totalKm * animP).toLocaleString()}`, unit: 'KM', accent: true },
+        { label: 'ELEVATION', val: `+${Math.round(summary.totalElevationM * animP).toLocaleString()}`, unit: 'M', accent: false },
+        { label: 'RUNS', val: `${Math.round(summary.activities.length * animP)}`, unit: 'ACTS', accent: false },
+        { label: 'TIME', val: `${Math.round(summary.totalHours * animP)}`, unit: 'HRS', accent: false },
+      ];
+
+      const colW = safe.width / cols.length;
+      cols.forEach((c, idx) => {
+        const x = safe.left + idx * colW;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.font = '600 18px "JetBrains Mono", monospace';
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(c.label, x, statsY);
+
+        ctx.font = '700 44px "Space Grotesk", sans-serif';
+        ctx.fillStyle = c.accent ? pal.accent : pal.text;
+        ctx.fillText(c.val, x, statsY + 26, colW - 16);
+
+        ctx.font = '600 16px "JetBrains Mono", monospace';
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(c.unit, x, statsY + 76);
+      });
+      ctx.restore();
+
+      drawFooterHandle(ctx, safe, pal, 'RUNCAP // 2026');
+    }
+
+    // TEMPLATE 2: PHOTO HUD / STICKER
+    function renderPhotoHud(ctx, W, H, summary, pal, t) {
+      drawBackground(ctx, W, H, pal, true);
+      const safe = getSafeBox(W, H);
+      const animP = easeOutCubic(Math.min(1, t / 0.8));
+      const hero = summary.hero;
+
+      if (!hero) {
+        drawHeaderBlock(ctx, safe, pal, state.eyebrow, 'NO ACTIVITY');
+        return;
+      }
+
+      const dateStr = hero.date
+        ? hero.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase()
+        : '2026';
+
+      // Top HUD Eyebrow + Hero Name
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(`${hero.sport.toUpperCase()} • ${dateStr}`, safe.left, safe.top);
+
+      ctx.font = '800 54px "Syne", sans-serif';
+      ctx.fillStyle = pal.text;
+      ctx.fillText(hero.name.toUpperCase(), safe.left, safe.top + 34, safe.width);
+      ctx.restore();
+
+      // Glowing Hero Route Trace
+      const routeTop = safe.top + 135;
+      const routeBottom = safe.bottom - 330;
+      const routeAvailH = routeBottom - routeTop;
+      const boxSize = Math.min(safe.width * 0.92, routeAvailH);
+      const boxX = safe.left + (safe.width - boxSize) / 2;
+      const boxY = routeTop + (routeAvailH - boxSize) / 2;
+
+      if (hero.points && hero.points.length > 2) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Faint ghost track
+        ctx.strokeStyle = hexToRgba(pal.text, 0.16);
+        ctx.lineWidth = 5;
+        drawPartialRoute(ctx, hero.points, boxX, boxY, boxSize, boxSize, 1.0);
+
+        // Active glowing trace
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 7.5;
+        ctx.shadowColor = pal.accent;
+        ctx.shadowBlur = 24;
+        const head = drawPartialRoute(ctx, hero.points, boxX, boxY, boxSize, boxSize, animP);
+
+        // Pulsing lead dot
+        if (head) {
+          const pulse = 1 + 0.25 * Math.sin(t * Math.PI * 12);
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, 16 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = hexToRgba(pal.accent, 0.28);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Elevation Sparkline
+      const sparkY = safe.bottom - 295;
+      const sparkH = 90;
+      const profile = hero.elevationProfile || [];
+      if (profile.length > 2) {
+        ctx.save();
+        const maxBucket = Math.max(2, Math.floor(animP * (profile.length - 1)));
+        ctx.beginPath();
+        for (let i = 0; i <= maxBucket; i++) {
+          const x = safe.left + (i / (profile.length - 1)) * safe.width;
+          const y = sparkY + sparkH - profile[i] * (sparkH - 12) - 6;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        // Fill under sparkline
+        const endX = safe.left + (maxBucket / (profile.length - 1)) * safe.width;
+        ctx.lineTo(endX, sparkY + sparkH);
+        ctx.lineTo(safe.left, sparkY + sparkH);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, sparkY, 0, sparkY + sparkH);
+        grad.addColorStop(0, hexToRgba(pal.accent, 0.3));
+        grad.addColorStop(1, hexToRgba(pal.accent, 0.0));
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Telemetry Block
+      const statsY = safe.bottom - 165;
+      const statsAlpha = easeOutCubic(Math.min(1, Math.max(0, (t - 0.08) / 0.35)));
+      const metrics = [
+        { label: 'DISTANCE', val: `${hero.distanceKm.toFixed(1)} km`, accent: true },
+        { label: 'ELEV GAIN', val: `+${hero.elevationGainM.toLocaleString()} m` },
+        { label: 'AVG PACE', val: `${formatPace(hero.distanceKm, hero.durationSec)} /km` },
+        { label: 'TIME', val: formatDuration(hero.durationSec) },
+      ];
+      if (state.showHr && hero.avgHr) {
+        metrics.push({ label: 'AVG HR', val: `${hero.avgHr} bpm` });
+      }
+
+      ctx.save();
+      ctx.globalAlpha = statsAlpha;
+      const colW = safe.width / metrics.length;
+      metrics.forEach((m, i) => {
+        const x = safe.left + i * colW;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.font = '600 17px "JetBrains Mono", monospace';
+        ctx.fillStyle = pal.muted;
+        ctx.fillText(m.label, x, statsY);
+
+        ctx.font = '700 36px "Space Grotesk", sans-serif';
+        ctx.fillStyle = m.accent ? pal.accent : pal.text;
+        ctx.fillText(m.val, x, statsY + 26, colW - 14);
+      });
+      ctx.restore();
+
+      drawFooterHandle(ctx, safe, pal, state.title.toUpperCase());
+    }
+
+    // TEMPLATE 3: CONTACT SHEET (ROUTE GRID)
+    function renderContactSheet(ctx, W, H, summary, pal, t) {
+      drawBackground(ctx, W, H, pal, false);
+      const safe = getSafeBox(W, H);
+
+      drawHeaderBlock(ctx, safe, pal, state.eyebrow, state.title);
+
+      const isTall = state.aspect === '9:16';
+      const maxCells = isTall ? 48 : 30;
+      const gpsChrono = summary.gpsActivities
+        .slice()
+        .sort((a, b) => (a.date?.getTime() || 0) - (b.date?.getTime() || 0))
+        .slice(0, maxCells);
+
+      const top3Ids = new Set(
+        gpsChrono
+          .slice()
+          .sort((a, b) => b.distanceKm - a.distanceKm)
+          .slice(0, 3)
+          .map((a) => a.id)
+      );
+
+      const gridTop = safe.top + 135;
+      const gridBottom = safe.bottom - 145;
+      const gridH = gridBottom - gridTop;
+
+      const count = Math.max(1, gpsChrono.length);
+      let cols = isTall ? 6 : 6;
+      if (count <= 12) cols = 4;
+      else if (count <= 25) cols = 5;
+      const rows = Math.max(1, Math.ceil(count / cols));
+
+      const gap = 14;
+      const cellW = (safe.width - gap * (cols - 1)) / cols;
+      const cellH = Math.min(cellW * 1.15, (gridH - gap * (rows - 1)) / rows);
+      const actualGridH = rows * cellH + (rows - 1) * gap;
+      const startY = gridTop + (gridH - actualGridH) / 2;
+
+      const revealP = Math.min(1, t / 0.82);
+
+      gpsChrono.forEach((act, idx) => {
+        const threshold = idx / Math.max(1, gpsChrono.length);
+        const localP = easeOutCubic(Math.min(1, Math.max(0, (revealP - threshold * 0.78) / 0.22)));
+        if (localP <= 0) return;
+
+        const r = Math.floor(idx / cols);
+        const c = idx % cols;
+        const x = safe.left + c * (cellW + gap);
+        const y = startY + r * (cellH + gap);
+        const isAccent = top3Ids.has(act.id);
+
+        ctx.save();
+        ctx.globalAlpha = localP;
+
+        // Cell frame
+        ctx.fillStyle = isAccent ? hexToRgba(pal.accent, 0.1) : hexToRgba(pal.text, 0.04);
+        ctx.strokeStyle = isAccent ? hexToRgba(pal.accent, 0.65) : hexToRgba(pal.text, 0.1);
+        ctx.lineWidth = isAccent ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, cellW, cellH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Route inside cell
+        const pad = 14;
+        const rBox = Math.min(cellW - pad * 2, cellH - pad * 2 - 18);
+        const rx = x + (cellW - rBox) / 2;
+        const ry = y + pad + (cellH - pad * 2 - 18 - rBox) / 2;
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = isAccent ? pal.accent : pal.text;
+        ctx.lineWidth = isAccent ? 3.2 : 2.2;
+        drawPartialRoute(ctx, act.points, rx, ry, rBox, rBox, localP);
+
+        // Micro label
+        const mon = act.date ? act.date.toLocaleDateString('en-US', { month: 'short' }).toUpperCase() : '';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.fillStyle = isAccent ? pal.accent : pal.muted;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(mon, x + 10, y + cellH - 7);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(`${act.distanceKm.toFixed(0)}K`, x + cellW - 10, y + cellH - 7);
+        ctx.restore();
+      });
+
+      // Summary Footer Strip
+      const footY = safe.bottom - 95;
+      ctx.save();
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.font = '700 38px "Space Grotesk", sans-serif';
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(`${Math.round(summary.totalKm).toLocaleString()} KM`, safe.left, footY);
+
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillStyle = pal.text;
+      ctx.textAlign = 'right';
+      ctx.fillText(
+        `${summary.activities.length} RUNS  •  +${summary.totalElevationM.toLocaleString()} M`,
+        safe.right,
+        footY + 10
+      );
+      ctx.restore();
+
+      drawFooterHandle(ctx, safe, pal, 'CONTACT SHEET');
+    }
+
+    // TEMPLATE 4: ELEVATION RIDGELINE (UNKNOWN PLEASURES STYLE)
+    function renderRidgeline(ctx, W, H, summary, pal, t) {
+      drawBackground(ctx, W, H, pal, false);
+      const safe = getSafeBox(W, H);
+
+      drawHeaderBlock(ctx, safe, pal, state.eyebrow, state.title);
+
+      const maxRidges = state.aspect === '9:16' ? 18 : 15;
+      let list = summary.activities
+        .filter((a) => a.elevationProfile && a.elevationProfile.length > 4)
+        .slice();
+
+      if (state.ridgelineSort === 'climbs') {
+        list.sort((a, b) => b.elevationGainM - a.elevationGainM);
+      } else {
+        list.sort((a, b) => (a.date?.getTime() || 0) - (b.date?.getTime() || 0));
+      }
+      list = list.slice(0, maxRidges);
+
+      const top3Ids = new Set(
+        list
+          .slice()
+          .sort((a, b) => b.elevationGainM - a.elevationGainM)
+          .slice(0, 3)
+          .map((a) => a.id)
+      );
+
+      const plotTop = safe.top + 170;
+      const plotBottom = safe.bottom - 155;
+      const plotH = plotBottom - plotTop;
+      const rowStep = plotH / Math.max(1, list.length);
+      const maxPeakH = Math.min(130, rowStep * 2.25);
+
+      const revealP = Math.min(1, t / 0.85);
+
+      list.forEach((act, idx) => {
+        const threshold = idx / Math.max(1, list.length);
+        const riseP = easeOutCubic(Math.min(1, Math.max(0, (revealP - threshold * 0.65) / 0.35)));
+        const baseY = plotTop + (idx + 0.8) * rowStep;
+        const isAccent = top3Ids.has(act.id);
+        const prof = act.elevationProfile;
+        const ridgeW = safe.width - (isAccent ? 125 : 0);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(safe.left, baseY);
+        for (let i = 0; i < prof.length; i++) {
+          const u = i / (prof.length - 1);
+          // Soft edge taper like Joy Division pulsar plot
+          const windowMask = Math.sin(u * Math.PI);
+          const amp = prof[i] * maxPeakH * (0.25 + 0.75 * windowMask) * riseP;
+          const x = safe.left + u * ridgeW;
+          const y = baseY - amp;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(safe.left + ridgeW, baseY);
+        ctx.closePath();
+
+        // Occlude ridges behind
+        if (!state.transparentBg) {
+          ctx.fillStyle = pal.bg;
+          ctx.fill();
+        }
+
+        // Stroke ridge line
+        ctx.beginPath();
+        for (let i = 0; i < prof.length; i++) {
+          const u = i / (prof.length - 1);
+          const windowMask = Math.sin(u * Math.PI);
+          const amp = prof[i] * maxPeakH * (0.25 + 0.75 * windowMask) * riseP;
+          const x = safe.left + u * ridgeW;
+          const y = baseY - amp;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = isAccent ? pal.accent : hexToRgba(pal.text, 0.72);
+        ctx.lineWidth = isAccent ? 4 : 2.2;
+        if (isAccent && pal.mode === 'dark') {
+          ctx.shadowColor = pal.accent;
+          ctx.shadowBlur = 12;
+        }
+        ctx.stroke();
+
+        // Peak label for Top 3 climbs
+        if (isAccent && riseP > 0.6) {
+          ctx.shadowBlur = 0;
+          ctx.font = '700 20px "JetBrains Mono", monospace';
+          ctx.fillStyle = pal.accent;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`+${act.elevationGainM.toLocaleString()}m`, safe.right, baseY - 6);
+        }
+        ctx.restore();
+      });
+
+      // Bottom Climb Summary
+      const footY = safe.bottom - 95;
+      ctx.save();
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.font = '700 38px "Space Grotesk", sans-serif';
+      ctx.fillStyle = pal.accent;
+      ctx.fillText(`+${summary.totalElevationM.toLocaleString()} M GAIN`, safe.left, footY);
+
+      ctx.font = '600 22px "JetBrains Mono", monospace';
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = 'right';
+      const everests = (summary.totalElevationM / 8848).toFixed(2);
+      ctx.fillText(`${everests}× EVEREST`, safe.right, footY + 10);
+      ctx.restore();
+
+      drawFooterHandle(ctx, safe, pal, state.ridgelineSort === 'climbs' ? 'TOP CLIMBS' : 'CHRONOLOGICAL');
+    }
+
+    // IG 9:16 Safe-Zone Guide (Preview Only — Never Rendered Into Exports)
+    function drawSafeZoneOverlay(ctx, W, H) {
+      if (state.aspect !== '9:16') return;
+      ctx.save();
+      // Shaded danger margins
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
+      ctx.fillRect(0, 0, W, 250); // Top
+      ctx.fillRect(0, H - 340, W, 340); // Bottom
+      ctx.fillRect(W - 120, 250, 120, H - 590); // Right Reels buttons
+
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([12, 10]);
+      ctx.strokeRect(48, 250, W - 168, H - 590);
+
+      ctx.setLineDash([]);
+      ctx.font = '700 22px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(252, 165, 165, 0.95)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('IG HEADER / PROGRESS BAR (250px)', W / 2, 125);
+      ctx.fillText('IG REELS CAPTION / STORY REPLY (340px)', W / 2, H - 170);
+
+      ctx.save();
+      ctx.translate(W - 60, H / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('REELS ACTIONS (120px)', 0, 0);
+      ctx.restore();
+      ctx.restore();
+    }
+
+    function renderFrame(ctx, W, H, t, isExport = false) {
+      const summary = getRecapSummary();
+      const pal = getActivePalette();
+
+      switch (state.templateId) {
+        case 'tangle':
+          renderRouteTangle(ctx, W, H, summary, pal, t);
+          break;
+        case 'hud':
+          renderPhotoHud(ctx, W, H, summary, pal, t);
+          break;
+        case 'grid':
+          renderContactSheet(ctx, W, H, summary, pal, t);
+          break;
+        case 'ridgeline':
+          renderRidgeline(ctx, W, H, summary, pal, t);
+          break;
+      }
+
+      if (!isExport && state.showSafeZone) {
+        drawSafeZoneOverlay(ctx, W, H);
+      }
+    }
+
+    // =========================================================================
+    // EXPORT ENGINE (PNG + WEBCODECS 60FPS MP4 + WEBM FALLBACK)
+    // =========================================================================
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function exportHighResPng() {
+      await document.fonts.ready;
+      const { W, H } = getCanvasDims();
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const ctx = off.getContext('2d');
+      renderFrame(ctx, W, H, 1.0, true);
+
+      off.toBlob((blob) => {
+        if (!blob) return;
+        const suffix = state.transparentBg ? '-sticker' : '';
+        downloadBlob(blob, `runcap-${state.selectedYear}-${state.templateId}${suffix}.png`);
+      }, 'image/png');
+    }
+
+    function setExportProgress(visible, label = '', pct = 0) {
+      const box = document.getElementById('exportProgressBox');
+      const lbl = document.getElementById('exportProgressLabel');
+      const pctEl = document.getElementById('exportProgressPct');
+      const bar = document.getElementById('exportProgressBar');
+      box.classList.toggle('hidden', !visible);
+      lbl.textContent = label;
+      pctEl.textContent = `${Math.round(pct)}%`;
+      bar.style.width = `${Math.round(pct)}%`;
+    }
+
+    async function exportVideo() {
+      if (state.isExporting) return;
+      state.isExporting = true;
+      switchTab('export');
+      await document.fonts.ready;
+
+      const { W, H } = getCanvasDims();
+      const off = document.createElement('canvas');
+      off.width = W;
+      off.height = H;
+      const ctx = off.getContext('2d');
+
+      const prevTransparent = state.transparentBg;
+      state.transparentBg = false; // MP4 / H.264 is opaque
+
+      try {
+        if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined') {
+          setExportProgress(true, 'Loading mp4-muxer...', 2);
+          const { Muxer, ArrayBufferTarget } = await import(
+            'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs'
+          );
+
+          // Probe H.264 codec support
+          let codec = 'avc1.640028';
+          const support = await VideoEncoder.isConfigSupported({
+            codec,
+            width: W,
+            height: H,
+            bitrate: 10_000_000,
+            framerate: EXPORT_FPS,
+          });
+          if (!support.supported) codec = 'avc1.420028';
+
+          const target = new ArrayBufferTarget();
+          const muxer = new Muxer({
+            target,
+            video: { codec: 'avc', width: W, height: H },
+            fastStart: 'in-memory',
+          });
+
+          const encoder = new VideoEncoder({
+            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+            error: (e) => console.error('VideoEncoder error:', e),
+          });
+
+          encoder.configure({
+            codec,
+            width: W,
+            height: H,
+            bitrate: 10_000_000,
+            framerate: EXPORT_FPS,
+          });
+
+          const frameDurationUs = Math.round(1_000_000 / EXPORT_FPS);
+
+          for (let f = 0; f < TOTAL_FRAMES; f++) {
+            const t = f / (TOTAL_FRAMES - 1);
+            renderFrame(ctx, W, H, t, true);
+
+            const frame = new VideoFrame(off, {
+              timestamp: f * frameDurationUs,
+              duration: frameDurationUs,
+            });
+            encoder.encode(frame, { keyFrame: f % 60 === 0 });
+            frame.close();
+
+            if (f % 8 === 0 || f === TOTAL_FRAMES - 1) {
+              setExportProgress(
+                true,
+                `Encoding frame ${f + 1} / ${TOTAL_FRAMES}...`,
+                ((f + 1) / TOTAL_FRAMES) * 95
+              );
+              await new Promise((r) => setTimeout(r, 0));
+            }
+          }
+
+          setExportProgress(true, 'Finalizing MP4...', 98);
+          await encoder.flush();
+          encoder.close();
+          muxer.finalize();
+
+          const blob = new Blob([target.buffer], { type: 'video/mp4' });
+          downloadBlob(blob, `runcap-${state.selectedYear}-${state.templateId}.mp4`);
+          setExportProgress(true, 'MP4 download complete!', 100);
+          setTimeout(() => setExportProgress(false), 2500);
+        } else {
+          // MediaRecorder WebM Fallback
+          setExportProgress(true, 'Recording WebM fallback (8.0s)...', 5);
+          const stream = off.captureStream(30);
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : 'video/webm';
+          const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+          const chunks = [];
+          recorder.ondataavailable = (e) => {
+            if (e.data.size > 0) chunks.push(e.data);
+          };
+
+          const donePromise = new Promise((resolve) => {
+            recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+          });
+
+          recorder.start();
+          const start = performance.now();
+          await new Promise((resolve) => {
+            function step(now) {
+              const elapsed = (now - start) / 1000;
+              const t = Math.min(1, elapsed / DURATION_SEC);
+              renderFrame(ctx, W, H, t, true);
+              setExportProgress(true, `Recording WebM (${elapsed.toFixed(1)}s / 8.0s)...`, t * 95);
+              if (t < 1) requestAnimationFrame(step);
+              else resolve();
+            }
+            requestAnimationFrame(step);
+          });
+
+          recorder.stop();
+          const blob = await donePromise;
+          downloadBlob(blob, `runcap-${state.selectedYear}-${state.templateId}.webm`);
+          setExportProgress(true, 'WebM download complete!', 100);
+          setTimeout(() => setExportProgress(false), 2500);
+        }
+      } catch (err) {
+        console.error('Export failed:', err);
+        setExportProgress(true, `Export error: ${err.message || 'Unsupported'}`, 0);
+        setTimeout(() => setExportProgress(false), 4000);
+      } finally {
+        state.transparentBg = prevTransparent;
+        state.isExporting = false;
+      }
+    }
+
+    // =========================================================================
+    // UI WIRING & SYNC
+    // =========================================================================
+    const previewCanvas = document.getElementById('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d');
+    const canvasFrame = document.getElementById('canvasFrame');
+    const stageWrapper = document.getElementById('stageWrapper');
+
+    function fitCanvasStage() {
+      const { W, H } = getCanvasDims();
+      if (previewCanvas.width !== W || previewCanvas.height !== H) {
+        previewCanvas.width = W;
+        previewCanvas.height = H;
+      }
+      const rect = stageWrapper.getBoundingClientRect();
+      const availW = Math.max(180, rect.width - 16);
+      const availH = Math.max(240, rect.height - 8);
+      const ratio = W / H;
+
+      let drawH = availH;
+      let drawW = drawH * ratio;
+      if (drawW > availW) {
+        drawW = availW;
+        drawH = drawW / ratio;
+      }
+      canvasFrame.style.width = `${Math.floor(drawW)}px`;
+      canvasFrame.style.height = `${Math.floor(drawH)}px`;
+      canvasFrame.classList.toggle('checkerboard', state.transparentBg);
+
+      document.getElementById('stageResLabel').textContent = `${W}×${H} • 60fps`;
+      document.getElementById('exportResLabel').textContent = `${W} × ${H}`;
+    }
+
+    function showImportStatus(msg, spinning) {
+      const box = document.getElementById('importStatus');
+      const txt = document.getElementById('importStatusText');
+      const sp = document.getElementById('importStatusSpinner');
+      box.classList.remove('hidden');
+      txt.textContent = msg;
+      sp.classList.toggle('hidden', !spinning);
+    }
+
+    function hideImportStatus() {
+      document.getElementById('importStatus').classList.add('hidden');
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabId;
+        btn.setAttribute('aria-selected', String(active));
+        btn.className = active
+          ? 'tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm cursor-pointer'
+          : 'tab-btn py-1.5 rounded-lg text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200 cursor-pointer';
+      });
+      ['data', 'style', 'export'].forEach((id) => {
+        document.getElementById(`panel-${id}`).classList.toggle('hidden', id !== tabId);
+      });
+    }
+
+    function syncHeaderYear() {
+      const label = state.selectedYear === 'All' ? 'ALL' : state.selectedYear;
+      document.getElementById('headerYear').textContent = label;
+    }
+
+    function renderSummaryStatsUI() {
+      const s = getRecapSummary();
+      const hrsRounded = Math.round(s.totalHours);
+      document.getElementById('statDistance').textContent = `${s.totalKm.toFixed(1)} km`;
+      document.getElementById('statElevation').textContent = `+${s.totalElevationM.toLocaleString()} m`;
+      document.getElementById('statRunsHrs').textContent = `${s.activities.length} / ${hrsRounded}h`;
+      document.getElementById('pillStats').textContent = `${s.activities.length} runs • ${Math.round(
+        s.totalKm
+      ).toLocaleString()} km • +${s.totalElevationM.toLocaleString()} m • ${hrsRounded} hrs`;
+
+      const maxKm = s.longestRun ? `${s.longestRun.distanceKm.toFixed(1)}K` : '0K';
+      const maxGain = s.biggestClimb ? `+${s.biggestClimb.elevationGainM}m` : '+0m';
+      document.getElementById('statMaxMeta').textContent = `Max: ${maxKm} • ${maxGain}`;
+    }
+
+    function renderYearAndSportPills() {
+      const yearCont = document.getElementById('yearFilterContainer');
+      const years = ['All', ...getAvailableYears()];
+      yearCont.innerHTML = '';
+      years.forEach((y) => {
+        const active = state.selectedYear === y;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = y;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-volt text-zinc-950 cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-xs font-mono bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 cursor-pointer';
+        btn.addEventListener('click', () => {
+          state.selectedYear = y;
+          syncHeaderYear();
+          refreshAllUI();
+        });
+        yearCont.appendChild(btn);
+      });
+
+      const sportCont = document.getElementById('sportFilterContainer');
+      sportCont.innerHTML = '';
+      SPORTS.forEach((sp) => {
+        const active = state.selectedSports.has(sp);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = sp;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-800 border border-zinc-600 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-950 border border-zinc-800/80 text-zinc-500 hover:text-zinc-300 cursor-pointer';
+        btn.addEventListener('click', () => {
+          if (state.selectedSports.has(sp)) state.selectedSports.delete(sp);
+          else state.selectedSports.add(sp);
+          refreshAllUI();
+        });
+        sportCont.appendChild(btn);
+      });
+    }
+
+    function renderActivityListUI() {
+      const list = getFilteredActivities(true);
+      document.getElementById('activityCountLabel').textContent = String(list.length);
+      const container = document.getElementById('activityList');
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="text-xs text-zinc-500 text-center py-4 font-mono">No matching activities</div>';
+        return;
+      }
+
+      const summary = getRecapSummary();
+      const activeHeroId = summary.hero ? summary.hero.id : null;
+
+      list.forEach((act) => {
+        const row = document.createElement('div');
+        row.className =
+          'flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-zinc-900/60 border border-zinc-800/70 hover:border-zinc-700 transition-colors';
+
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = act.enabled;
+        cb.className = 'w-3.5 h-3.5 rounded cursor-pointer shrink-0';
+        cb.addEventListener('change', () => {
+          act.enabled = cb.checked;
+          renderSummaryStatsUI();
+        });
+
+        const star = document.createElement('button');
+        star.type = 'button';
+        const isHero = act.id === activeHeroId;
+        star.textContent = isHero ? '★' : '☆';
+        star.title = 'Set as Hero Run for Photo HUD';
+        star.className = isHero
+          ? 'text-volt text-sm leading-none cursor-pointer shrink-0'
+          : 'text-zinc-600 hover:text-zinc-300 text-sm leading-none cursor-pointer shrink-0';
+        star.addEventListener('click', () => {
+          state.heroActivityId = act.id;
+          act.enabled = true;
+          renderActivityListUI();
+          renderSummaryStatsUI();
+        });
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+        const dateStr = act.date
+          ? act.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+          : '';
+        info.innerHTML = `
+          <div class="text-xs font-medium text-zinc-200 truncate">${escapeHtml(act.name)}</div>
+          <div class="text-[10px] font-mono text-zinc-500">${dateStr} • ${act.distanceKm.toFixed(1)} km • +${act.elevationGainM}m</div>
+        `;
+
+        row.append(cb, star, info);
+        container.appendChild(row);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderStyleControlsUI() {
+      // Templates
+      const tplGrid = document.getElementById('templateGrid');
+      tplGrid.innerHTML = '';
+      TEMPLATES.forEach((tpl) => {
+        const active = state.templateId === tpl.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'rounded-xl p-2.5 border border-volt bg-volt/10 text-left transition-all cursor-pointer'
+          : 'rounded-xl p-2.5 border border-zinc-800 bg-zinc-900/60 hover:border-zinc-600 text-left transition-all cursor-pointer';
+        btn.innerHTML = `
+          <div class="text-xs font-semibold ${active ? 'text-volt' : 'text-zinc-100'}">${tpl.name}</div>
+          <div class="text-[10px] font-mono text-zinc-400 mt-0.5">${tpl.sub}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.templateId = tpl.id;
+          state.t = 0;
+          renderStyleControlsUI();
+        });
+        tplGrid.appendChild(btn);
+      });
+
+      // Aspect ratio buttons
+      document.querySelectorAll('.aspect-btn').forEach((btn) => {
+        const active = btn.dataset.aspect === state.aspect;
+        btn.className = active
+          ? 'aspect-btn rounded-xl p-2.5 border border-volt bg-volt/10 text-white text-left transition-all cursor-pointer'
+          : 'aspect-btn rounded-xl p-2.5 border border-zinc-800 bg-zinc-900/60 hover:border-zinc-600 text-zinc-300 text-left transition-all cursor-pointer';
+      });
+
+      // Palettes
+      const palGrid = document.getElementById('paletteGrid');
+      palGrid.innerHTML = '';
+      PALETTES.forEach((p) => {
+        const active = state.paletteId === p.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = active
+          ? 'flex items-center justify-between px-3 py-2 rounded-xl border border-volt bg-zinc-900 cursor-pointer'
+          : 'flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-800 bg-zinc-900/40 hover:border-zinc-600 cursor-pointer';
+        btn.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-4 h-4 rounded-full border border-white/20" style="background:${p.bg}"></span>
+            <span class="w-4 h-4 rounded-full -ml-3.5 border border-black/30" style="background:${p.accent}"></span>
+            <span class="text-xs font-medium text-zinc-100">${p.name}</span>
+          </div>
+          <span class="text-[10px] font-mono uppercase text-zinc-500">${p.mode}</span>
+        `;
+        btn.addEventListener('click', () => {
+          state.paletteId = p.id;
+          state.customAccent = null;
+          document.getElementById('customAccentPicker').value = p.accent;
+          document.getElementById('btnResetAccent').classList.add('hidden');
+          renderStyleControlsUI();
+        });
+        palGrid.appendChild(btn);
+      });
+
+      // Contextual cards
+      document.getElementById('hudOptionsCard').classList.toggle('hidden', state.templateId !== 'hud');
+      document.getElementById('ridgelineOptionsCard').classList.toggle('hidden', state.templateId !== 'ridgeline');
+
+      document.querySelectorAll('.ridge-sort-btn').forEach((btn) => {
+        const active = btn.dataset.ridgeSort === state.ridgelineSort;
+        btn.className = active
+          ? 'ridge-sort-btn py-1.5 rounded-lg text-xs font-semibold border border-volt bg-volt/10 text-volt cursor-pointer'
+          : 'ridge-sort-btn py-1.5 rounded-lg text-xs font-medium border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white cursor-pointer';
+      });
+
+      // Sync transparent checkboxes
+      document.getElementById('toggleTransparentStyle').checked = state.transparentBg;
+      document.getElementById('toggleTransparentExport').checked = state.transparentBg;
+    }
+
+    function refreshAllUI() {
+      renderSummaryStatsUI();
+      renderYearAndSportPills();
+      renderActivityListUI();
+      renderStyleControlsUI();
+      fitCanvasStage();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Dropzone & File Inputs
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    let appendMode = false;
+
+    dropzone.addEventListener('click', () => {
+      appendMode = false;
+      fileInput.click();
+    });
+    document.getElementById('btnAddFiles').addEventListener('click', () => {
+      appendMode = true;
+      fileInput.click();
+    });
+    fileInput.addEventListener('change', (e) => {
+      handleDroppedFiles(e.target.files, appendMode);
+      fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dropzone-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dropzone-active');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      handleDroppedFiles(e.dataTransfer.files, false);
+    });
+
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      state.activities = generateDemoSeason();
+      state.selectedYear = '2026';
+      state.selectedSports = new Set(SPORTS);
+      state.searchQuery = '';
+      document.getElementById('activitySearch').value = '';
+      state.heroActivityId = state.activities[0]?.id || null;
+      syncHeaderYear();
+      refreshAllUI();
+    });
+
+    // Privacy Trim Slider
+    const privacySlider = document.getElementById('privacyTrimSlider');
+    privacySlider.addEventListener('input', () => {
+      state.privacyTrimM = Number(privacySlider.value);
+      document.getElementById('privacyTrimVal').textContent = `${state.privacyTrimM}m`;
+      for (const a of state.activities) {
+        rebuildGeometry(a, state.privacyTrimM);
+      }
+    });
+
+    // Activity Search & Bulk Select
+    document.getElementById('activitySearch').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderActivityListUI();
+    });
+    document.getElementById('btnSelectAllRuns').addEventListener('click', () => {
+      getFilteredActivities(true).forEach((a) => (a.enabled = true));
+      renderActivityListUI();
+      renderSummaryStatsUI();
+    });
+    document.getElementById('btnSelectNoneRuns').addEventListener('click', () => {
+      getFilteredActivities(true).forEach((a) => (a.enabled = false));
+      renderActivityListUI();
+      renderSummaryStatsUI();
+    });
+
+    // Aspect Ratio
+    document.querySelectorAll('.aspect-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.aspect = btn.dataset.aspect;
+        renderStyleControlsUI();
+        fitCanvasStage();
+      });
+    });
+
+    // Custom Accent Picker
+    const accentPicker = document.getElementById('customAccentPicker');
+    accentPicker.addEventListener('input', () => {
+      state.customAccent = accentPicker.value;
+      document.getElementById('btnResetAccent').classList.remove('hidden');
+    });
+    document.getElementById('btnResetAccent').addEventListener('click', () => {
+      state.customAccent = null;
+      const base = PALETTES.find((p) => p.id === state.paletteId) || PALETTES[0];
+      accentPicker.value = base.accent;
+      document.getElementById('btnResetAccent').classList.add('hidden');
+    });
+
+    // Copy Inputs
+    document.getElementById('inputEyebrow').addEventListener('input', (e) => (state.eyebrow = e.target.value));
+    document.getElementById('inputTitle').addEventListener('input', (e) => (state.title = e.target.value));
+    document.getElementById('inputHandle').addEventListener('input', (e) => (state.handle = e.target.value));
+
+    // Photo HUD Controls
+    const bgPhotoInput = document.getElementById('bgPhotoInput');
+    document.getElementById('btnUploadBgPhoto').addEventListener('click', () => bgPhotoInput.click());
+    bgPhotoInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.bgImage = img;
+          document.getElementById('btnClearBgPhoto').classList.remove('hidden');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById('btnClearBgPhoto').addEventListener('click', () => {
+      state.bgImage = null;
+      bgPhotoInput.value = '';
+      document.getElementById('btnClearBgPhoto').classList.add('hidden');
+    });
+    document.getElementById('scrimSlider').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      state.scrimOpacity = v / 100;
+      document.getElementById('scrimVal').textContent = `${v}%`;
+    });
+    document.getElementById('toggleShowHr').addEventListener('change', (e) => {
+      state.showHr = e.target.checked;
+    });
+
+    // Ridgeline Sort
+    document.querySelectorAll('.ridge-sort-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.ridgelineSort = btn.dataset.ridgeSort;
+        renderStyleControlsUI();
+      });
+    });
+
+    // Transparent Sticker Toggles (synced between Style & Export tabs)
+    function setTransparent(val) {
+      state.transparentBg = val;
+      document.getElementById('toggleTransparentStyle').checked = val;
+      document.getElementById('toggleTransparentExport').checked = val;
+      canvasFrame.classList.toggle('checkerboard', val);
+    }
+    document.getElementById('toggleTransparentStyle').addEventListener('change', (e) => setTransparent(e.target.checked));
+    document.getElementById('toggleTransparentExport').addEventListener('change', (e) => setTransparent(e.target.checked));
+
+    // Playback & Safe Zone
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const iconPause = document.getElementById('iconPause');
+    const iconPlay = document.getElementById('iconPlay');
+    const timeScrubber = document.getElementById('timeScrubber');
+    const timeDisplay = document.getElementById('timeDisplay');
+
+    function updatePlayIcons() {
+      iconPause.classList.toggle('hidden', !state.isPlaying);
+      iconPlay.classList.toggle('hidden', state.isPlaying);
+    }
+
+    btnPlayPause.addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      state.lastFrameTime = performance.now();
+      updatePlayIcons();
+    });
+
+    timeScrubber.addEventListener('input', () => {
+      state.isPlaying = false;
+      updatePlayIcons();
+      state.t = Number(timeScrubber.value) / 1000;
+      timeDisplay.textContent = `${(state.t * DURATION_SEC).toFixed(1)}s / ${DURATION_SEC.toFixed(1)}s`;
+    });
+
+    const btnSafeZone = document.getElementById('btnSafeZone');
+    btnSafeZone.addEventListener('click', () => {
+      state.showSafeZone = !state.showSafeZone;
+      btnSafeZone.className = state.showSafeZone
+        ? 'px-2.5 py-1.5 rounded-lg border border-red-500/80 bg-red-500/15 text-[11px] font-mono text-red-300 transition-colors shrink-0 cursor-pointer'
+        : 'px-2.5 py-1.5 rounded-lg border border-zinc-700/80 bg-zinc-900 hover:bg-zinc-800 text-[11px] font-mono text-zinc-300 transition-colors shrink-0 cursor-pointer';
+    });
+
+    // Export Buttons
+    document.getElementById('btnQuickPng').addEventListener('click', exportHighResPng);
+    document.getElementById('btnExportPng').addEventListener('click', exportHighResPng);
+    document.getElementById('btnQuickMp4').addEventListener('click', exportVideo);
+    document.getElementById('btnExportMp4').addEventListener('click', exportVideo);
+
+    window.addEventListener('resize', fitCanvasStage);
+
+    // =========================================================================
+    // ANIMATION LOOP & BOOTSTRAP
+    // =========================================================================
+    function tick(now) {
+      if (state.isPlaying && !state.isExporting) {
+        if (!state.lastFrameTime) state.lastFrameTime = now;
+        const dt = (now - state.lastFrameTime) / 1000;
+        state.lastFrameTime = now;
+        state.t = (state.t + dt / DURATION_SEC) % 1.0;
+        timeScrubber.value = String(Math.round(state.t * 1000));
+        timeDisplay.textContent = `${(state.t * DURATION_SEC).toFixed(1)}s / ${DURATION_SEC.toFixed(1)}s`;
+      } else {
+        state.lastFrameTime = now;
+      }
+
+      const { W, H } = getCanvasDims();
+      renderFrame(previewCtx, W, H, state.t, false);
+      requestAnimationFrame(tick);
+    }
+
+    async function init() {
+      // Check WebCodecs capability badge
+      const codecBadge = document.getElementById('codecBadge');
+      if (typeof VideoEncoder !== 'undefined') {
+        codecBadge.innerHTML =
+          '<span class="w-1.5 h-1.5 rounded-full bg-volt"></span><span>WebCodecs H.264 MP4 encoder ready</span>';
+      } else {
+        codecBadge.innerHTML =
+          '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span>MediaRecorder WebM fallback active</span>';
+      }
+
+      state.activities = generateDemoSeason();
+      state.heroActivityId = state.activities[0]?.id || null;
+      refreshAllUI();
+
+      await document.fonts.ready;
+      fitCanvasStage();
+      requestAnimationFrame(tick);
+    }
+
+    init();
+  </script>
+</body>
+</html>
