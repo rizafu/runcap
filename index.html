@@ -386,6 +386,22 @@
             </div>
           </div>
 
+          <!-- Video Overlay Background (for MP4 in CapCut / VN / Premiere) -->
+          <div class="rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-100">Video Overlay BG (MP4)</span>
+              <span class="font-mono text-[10px] text-zinc-500">CapCut / VN</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-overlay-bg="none" class="overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer">Normal</button>
+              <button type="button" data-overlay-bg="black" class="overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer">Black</button>
+              <button type="button" data-overlay-bg="green" class="overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer">Green</button>
+            </div>
+            <p class="overlay-bg-hint text-[10px] text-zinc-500 leading-relaxed">
+              Use <strong class="text-zinc-300">Black</strong> with Blend → Screen, or <strong class="text-zinc-300">Green</strong> with Chroma Key.
+            </p>
+          </div>
+
           <!-- Transparent PNG Sticker Toggle -->
           <div class="rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3">
             <label class="flex items-center justify-between gap-2 cursor-pointer">
@@ -416,6 +432,22 @@
               <span class="w-1.5 h-1.5 rounded-full bg-volt"></span>
               <span>Checking WebCodecs H.264 support...</span>
             </div>
+          </div>
+
+          <!-- Video Overlay Background (for MP4 in CapCut / VN / Premiere) -->
+          <div class="rounded-xl bg-zinc-900/60 border border-zinc-800/90 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-100">Video Overlay BG (MP4)</span>
+              <span class="font-mono text-[10px] text-zinc-500">CapCut / VN</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-overlay-bg="none" class="overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer">Normal</button>
+              <button type="button" data-overlay-bg="black" class="overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer">Black</button>
+              <button type="button" data-overlay-bg="green" class="overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer">Green</button>
+            </div>
+            <p class="overlay-bg-hint text-[10px] text-zinc-500 leading-relaxed">
+              Use <strong class="text-zinc-300">Black</strong> with Blend → Screen, or <strong class="text-zinc-300">Green</strong> with Chroma Key.
+            </p>
           </div>
 
           <!-- Transparent Sticker Option -->
@@ -636,6 +668,7 @@
       scrimOpacity: 0.45,
       showHr: true,
       ridgelineSort: 'climbs', // 'climbs' | 'date'
+      overlayBg: 'none', // 'none' | 'black' | 'green'
       transparentBg: false,
       showSafeZone: false,
 
@@ -1563,10 +1596,25 @@
 
     function getActivePalette() {
       const base = PALETTES.find((p) => p.id === state.paletteId) || PALETTES[0];
-      return {
-        ...base,
-        accent: state.customAccent || base.accent,
-      };
+      const accent = state.customAccent || base.accent;
+      if (state.overlayBg === 'black') {
+        return {
+          ...base,
+          bg: '#000000',
+          text: '#FFFFFF',
+          muted: '#A1A1AA',
+          mode: 'dark',
+          accent,
+        };
+      }
+      if (state.overlayBg === 'green') {
+        return {
+          ...base,
+          bg: '#00FF00',
+          accent,
+        };
+      }
+      return { ...base, accent };
     }
 
     function getCanvasDims() {
@@ -1619,6 +1667,9 @@
 
       ctx.fillStyle = pal.bg;
       ctx.fillRect(0, 0, W, H);
+
+      // Pure flat fill for video overlay modes (no photo, no vignette tint)
+      if (state.overlayBg !== 'none') return;
 
       if (allowPhoto && state.bgImage) {
         const img = state.bgImage;
@@ -2795,15 +2846,53 @@
       });
     });
 
+    // Video Overlay BG Buttons (synced between Style & Export tabs)
+    function updateOverlayBgUI() {
+      document.querySelectorAll('.overlay-bg-btn').forEach((btn) => {
+        const val = btn.dataset.overlayBg;
+        const active = state.overlayBg === val;
+        if (active && val === 'green') {
+          btn.className = 'overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border border-emerald-400 bg-emerald-500/20 text-emerald-300 cursor-pointer';
+        } else if (active) {
+          btn.className = 'overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border border-volt bg-volt/10 text-volt cursor-pointer';
+        } else {
+          btn.className = 'overlay-bg-btn py-1.5 rounded-lg text-[11px] font-semibold border border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white cursor-pointer';
+        }
+      });
+
+      const hintHtml =
+        state.overlayBg === 'black'
+          ? 'Pure <code class="font-mono text-volt">#000000</code> — in CapCut / VN / Premiere, set <strong class="text-zinc-200">Blend → Screen</strong> at 100% opacity.'
+          : state.overlayBg === 'green'
+          ? 'Chroma <code class="font-mono text-emerald-400">#00FF00</code> — use <strong class="text-zinc-200">Chroma Key</strong> (tip: pick Strava Flare, Alpine Ice, or Midnight Rose for cleanest cutout).'
+          : 'Use <strong class="text-zinc-300">Black</strong> with Blend → Screen, or <strong class="text-zinc-300">Green</strong> with Chroma Key.';
+      document.querySelectorAll('.overlay-bg-hint').forEach((el) => (el.innerHTML = hintHtml));
+    }
+
+    document.querySelectorAll('.overlay-bg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.overlayBg = btn.dataset.overlayBg;
+        if (state.overlayBg !== 'none' && state.transparentBg) {
+          setTransparent(false);
+        }
+        updateOverlayBgUI();
+      });
+    });
+
     // Transparent Sticker Toggles (synced between Style & Export tabs)
     function setTransparent(val) {
       state.transparentBg = val;
+      if (val && state.overlayBg !== 'none') {
+        state.overlayBg = 'none';
+        updateOverlayBgUI();
+      }
       document.getElementById('toggleTransparentStyle').checked = val;
       document.getElementById('toggleTransparentExport').checked = val;
       canvasFrame.classList.toggle('checkerboard', val);
     }
     document.getElementById('toggleTransparentStyle').addEventListener('change', (e) => setTransparent(e.target.checked));
     document.getElementById('toggleTransparentExport').addEventListener('change', (e) => setTransparent(e.target.checked));
+    updateOverlayBgUI();
 
     // Playback & Safe Zone
     const btnPlayPause = document.getElementById('btnPlayPause');
