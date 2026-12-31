@@ -120,6 +120,11 @@
       border-color: #D2FF28 !important;
       background-color: rgba(210, 255, 40, 0.06) !important;
     }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+    }
   </style>
 </head>
 <body class="min-h-screen lg:h-screen w-full lg:overflow-hidden flex flex-col select-none">
@@ -219,6 +224,15 @@
               Reset to Demo 2026
             </button>
           </div>
+
+          <!-- Bulk Data Export Tutorial Trigger -->
+          <button id="btnOpenExportGuide" type="button" class="w-full py-2 px-3 rounded-xl bg-zinc-900/70 hover:bg-zinc-800/90 border border-zinc-800 hover:border-zinc-700 text-xs text-zinc-300 flex items-center justify-between gap-2 transition-colors cursor-pointer">
+            <span class="flex items-center gap-2 min-w-0">
+              <span class="w-5 h-5 rounded-md bg-volt/15 text-volt font-mono font-bold text-[11px] flex items-center justify-center shrink-0">?</span>
+              <span class="truncate font-medium">How to export data (Strava, COROS, Garmin…)</span>
+            </span>
+            <span class="font-mono text-[10px] text-volt shrink-0">Guide →</span>
+          </button>
 
           <!-- 3 Summary Cards -->
           <div class="grid grid-cols-3 gap-2">
@@ -481,6 +495,93 @@
       </div>
     </main>
   </div>
+
+  <!-- BULK DATA EXPORT GUIDE MODAL -->
+  <dialog id="exportGuideDialog" class="m-auto w-[min(92vw,560px)] max-h-[85vh] rounded-2xl bg-zinc-950 text-zinc-100 border border-zinc-800 shadow-2xl p-0 overflow-hidden">
+    <div class="flex flex-col max-h-[85vh]">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <div class="font-mono text-[10px] uppercase tracking-wider text-volt">Export Guide</div>
+          <h2 class="font-display font-bold text-base text-white mt-0.5">How to Export Your Bulk Running Data</h2>
+        </div>
+        <button id="btnCloseExportGuide" type="button" aria-label="Close export guide" class="w-8 h-8 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Source Tabs -->
+      <div class="px-5 pt-3.5 pb-2 border-b border-zinc-800/70 flex flex-wrap gap-1.5 shrink-0" role="tablist" aria-label="Data source guides">
+        <button type="button" data-guide="strava" class="guide-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-volt text-zinc-950 cursor-pointer">Strava</button>
+        <button type="button" data-guide="coros" class="guide-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer">COROS</button>
+        <button type="button" data-guide="garmin" class="guide-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer">Garmin</button>
+        <button type="button" data-guide="other" class="guide-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer">Suunto / Other</button>
+      </div>
+
+      <!-- Guide Body -->
+      <div class="p-5 overflow-y-auto space-y-4 text-xs text-zinc-300 leading-relaxed">
+        <!-- Strava -->
+        <div id="guide-strava" class="guide-panel space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white text-sm">Strava Bulk Archive (.ZIP)</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-volt">Best for full year</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-2 text-zinc-300">
+            <li>Open <a href="https://www.strava.com/athlete/delete_your_account" target="_blank" rel="noopener noreferrer" class="text-volt underline underline-offset-2">strava.com → My Account → Download or Delete Your Account</a> on desktop.</li>
+            <li>Click <strong class="text-white">Get Started</strong> under <em>Download Request</em>, then click <strong class="text-white">Request Your Archive</strong>.</li>
+            <li>When your archive is ready, download the <code class="font-mono text-volt">.zip</code> file directly from the email—or if the email link gives an S3/tracker error, return to the same Strava account page and click <strong class="text-white">Download Archive</strong>.</li>
+            <li>Drop the entire <code class="font-mono text-volt">.zip</code> into RUNCAP—no need to unzip it.</li>
+          </ol>
+        </div>
+
+        <!-- COROS -->
+        <div id="guide-coros" class="guide-panel hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white text-sm">COROS Training Hub (.ZIP / .FIT)</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-volt">Fastest bulk FIT</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-2 text-zinc-300">
+            <li>Sign in to <a href="https://training.coros.com" target="_blank" rel="noopener noreferrer" class="text-volt underline underline-offset-2">training.coros.com</a> on desktop.</li>
+            <li>Open <strong class="text-white">Activity List</strong> and filter by year (e.g., <code class="font-mono text-zinc-100">2026</code>) and sport (<code class="font-mono text-zinc-100">Run</code> / <code class="font-mono text-zinc-100">Trail Run</code>).</li>
+            <li>Click <strong class="text-white">Export Data</strong> (or select activities → export as <code class="font-mono text-volt">.FIT</code>) to download a bulk <code class="font-mono text-volt">.zip</code> of <code class="font-mono text-volt">.fit</code> files.</li>
+            <li>Drop the COROS <code class="font-mono text-volt">.zip</code> (or individual <code class="font-mono text-volt">.fit</code> files) straight into RUNCAP.</li>
+          </ol>
+        </div>
+
+        <!-- Garmin -->
+        <div id="guide-garmin" class="guide-panel hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white text-sm">Garmin Connect (.ZIP / .FIT / .GPX)</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">Full or single</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-2 text-zinc-300">
+            <li><strong class="text-white">Bulk export:</strong> Visit <a href="https://www.garmin.com/account/datamanagement/exportdata" target="_blank" rel="noopener noreferrer" class="text-volt underline underline-offset-2">Garmin Data Management → Export Your Data</a> and click <strong class="text-white">Request Data Export</strong>.</li>
+            <li>Once emailed, unzip and locate the <code class="font-mono text-volt">DI-Connect-Uploaded-Files</code> folder (contains <code class="font-mono text-volt">.zip</code> / <code class="font-mono text-volt">.fit</code> files), then drop them into RUNCAP.</li>
+            <li><strong class="text-white">Single runs:</strong> In Garmin Connect Web, open any run → gear icon (⚙) → <strong class="text-white">Export File</strong> (<code class="font-mono text-volt">.FIT</code>) or <strong class="text-white">Export to GPX</strong>.</li>
+          </ol>
+        </div>
+
+        <!-- Suunto / Wahoo / Polar / Apple Health -->
+        <div id="guide-other" class="guide-panel hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-white text-sm">Suunto, Wahoo, Polar &amp; Apple Health</span>
+            <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">.FIT / .GPX / .TCX</span>
+          </div>
+          <ul class="list-disc list-inside space-y-2 text-zinc-300">
+            <li><strong class="text-white">Suunto App:</strong> Open a workout → <strong class="text-white">⋯</strong> menu → <strong class="text-white">Download FIT file</strong> (or GPX).</li>
+            <li><strong class="text-white">Polar Flow:</strong> Open a training session on web → scroll to bottom → <strong class="text-white">Export session</strong> (<code class="font-mono text-volt">.TCX</code> / <code class="font-mono text-volt">.GPX</code>).</li>
+            <li><strong class="text-white">Wahoo:</strong> Open a workout in the Wahoo app → Share → <strong class="text-white">Export .FIT</strong>.</li>
+            <li><strong class="text-white">Apple Watch / Health:</strong> Use <strong class="text-white">HealthFit</strong> or <strong class="text-white">WorkOutDoors</strong> to batch-export workouts as <code class="font-mono text-volt">.FIT</code> or <code class="font-mono text-volt">.GPX</code>, then drop all files at once (or use <strong class="text-white">+ Add More Files</strong>).</li>
+          </ul>
+        </div>
+
+        <!-- Privacy Footer -->
+        <div class="rounded-xl bg-zinc-900/70 border border-zinc-800/90 p-3 text-[11px] text-zinc-400">
+          <strong class="text-zinc-200">100% Private &amp; Offline-Capable:</strong> Your archives are unzipped and parsed strictly inside your browser. Use the <strong class="text-volt">Privacy Trim</strong> slider to crop home start/end locations before exporting.
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- APPLICATION SCRIPT (100% CLIENT-SIDE — WORKS OVER HTTPS & LOCAL FILE://) -->
   <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
@@ -2780,6 +2881,32 @@
       state.heroActivityId = state.activities[0]?.id || null;
       refreshAllUI();
 
+      // Export Guide Modal
+      const exportGuideDialog = document.getElementById('exportGuideDialog');
+      const btnOpenGuide = document.getElementById('btnOpenExportGuide');
+      const btnCloseGuide = document.getElementById('btnCloseExportGuide');
+      if (exportGuideDialog && btnOpenGuide) {
+        btnOpenGuide.addEventListener('click', () => exportGuideDialog.showModal());
+        btnCloseGuide?.addEventListener('click', () => exportGuideDialog.close());
+        exportGuideDialog.addEventListener('click', (e) => {
+          if (e.target === exportGuideDialog) exportGuideDialog.close();
+        });
+        exportGuideDialog.querySelectorAll('.guide-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.guide;
+            exportGuideDialog.querySelectorAll('.guide-tab-btn').forEach((b) => {
+              const active = b.dataset.guide === target;
+              b.className = active
+                ? 'guide-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-volt text-zinc-950 cursor-pointer'
+                : 'guide-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white cursor-pointer';
+            });
+            exportGuideDialog.querySelectorAll('.guide-panel').forEach((p) => {
+              p.classList.toggle('hidden', p.id !== `guide-${target}`);
+            });
+          });
+        });
+      }
+
       await document.fonts.ready;
       fitCanvasStage();
       requestAnimationFrame(tick);
@@ -2788,5 +2915,9 @@
     init();
     })();
   </script>
+
+  <!-- Cloudflare Web Analytics -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "402ae781c8cd4dd4a1c1905219c6a897"}'></script>
+  <!-- End Cloudflare Web Analytics -->
 </body>
 </html>
